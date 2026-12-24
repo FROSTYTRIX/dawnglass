@@ -113,9 +113,13 @@ public class DawnglassBlockEntity extends BlockEntity {
         }
     }
 
-    /** Where there is no clock, marked panes go by the Overworld's. For older ones time stands still, as it always did. */
+    /**
+     * Marked panes go by the Overworld's mornings in the Nether, which has no clock, and in the End, whose clock no sleeper
+     * moves. Older panes keep to their own dimension's clock, or stand still without one, as they always did.
+     */
     private static long clockFor(ServerLevel level, BlockState state) {
-        return hasClock(level) || !DawnglassBlock.isMarked(state) ? level.getDefaultClockTime() : level.getOverworldClockTime();
+        boolean borrows = DawnglassBlock.isMarked(state) && (!hasClock(level) || level.dimension() == Level.END);
+        return borrows ? level.getOverworldClockTime() : level.getDefaultClockTime();
     }
 
     private static boolean hasClock(Level level) {

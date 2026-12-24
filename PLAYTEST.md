@@ -63,7 +63,7 @@ of the copper side.
 | 17. In plains or a forest, leave a clear pane under open sky until morning | Pale mist drifts off it towards the nearest snowy, swampy or scorching place, until the next dawn |
 
 The four new climates are learned in the Nether, on an ocean, in the deep dark and in the End: hang a clear pane there and wait
-for a morning. The Nether goes by the Overworld's mornings, and the Nether and the deep dark need no sky.
+for a morning. The Nether and the End go by the Overworld's mornings, so sleeping counts, and the Nether and the deep dark need no sky.
 
 ## What was tested
 
@@ -89,6 +89,8 @@ for a morning. The Nether goes by the Overworld's mornings, and the Nether and t
   cauldron. 200 panes would add about 0.03 ms to each 50 ms tick, or 0.5 ms if all were crowded like that.
 - **An old world:** a small world made with 0.3.0 was opened in 0.4. Six panes kept their climate and direction through a dawn,
   did none of the new jobs, and old clear panes from a chest stacked with new ones.
+- **A survival run by script, in the real client:** seven panes crafted at a table, placed in snow, a swamp, a desert, an ocean, the deep
+  dark, the Nether and the End, one night slept in a bed, all seven filled and collected. Materials and travel came from commands.
 - **Cost of 0.4, same machine:** a world without stilled glass pays about 5 ns per random tick, and a base with 25 stilled panes
   about 3 µs per random tick near them. A hushed pane costs 0.1 to 1.5 µs per monster spawn attempt. The morning search takes 0.24 ms
   a tick for about 3 seconds, once per placed pane.

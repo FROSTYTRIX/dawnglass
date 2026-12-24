@@ -3,9 +3,13 @@
 To resume: read this file, then `DESIGN.md` for the rules and owners, then `git log`. Build with `./gradlew build`, test with `./gradlew runGameTestServer`, play with `./gradlew runClient`.
 
 ## State
+**0.4.2 follows a scripted survival run in the real client**: panes crafted at a table, placed in seven natural places in three
+dimensions, a night in a bed, all collected by hand and used at home. It found that sleeping didn't count in the End, now fixed, and
+that a stilled pane's sparks hid the glass. Still to play by hand: everything about pace, sound and whether it's fun.
+
 **0.4.1 follows the first playtest by hand, in creative.** A floor pane now lies on the floor instead of near the top of its block; ceiling
 panes stay in the middle, like upright ones. All tooltips were rewritten: one plain line, and short facts under Shift. In a
-0.4.0 world, a torch or carpet on top of a floor pane pops off. 358 game tests pass, three runs in a row.
+0.4.0 world, a torch or carpet on top of a floor pane pops off. 358 game tests pass, fourteen runs in a row on 0.4.2.
 
 **0.4.0 is complete, tagged `v0.4.0`, on the branch `0.4`.** Seventeen ideas chosen by the council (`council/0.4/VERDICT.md`): four new
 climates (Nether, oceans, deep dark, End), casements, floor panes, trimmed windows, pressed blocks and spawners, firebreak, rinse, and

@@ -146,7 +146,7 @@ final class BreakItTests {
 
         index.alone("break_pane_of_0_3_by_the_sea", BreakItTests::paneSavedByThirdVersion, 800);
         index.alone("break_learning_over_chunk_unload", BreakItTests::learningOverChunkUnload, 20_000);
-        index.alone("break_learning_in_the_real_end", BreakItTests::learningInTheEnd, 20_000);
+        index.alone("break_learning_in_the_real_end", BreakItTests::learningInTheEnd, 20000);
         index.test("break_marked_pane_full_inventory", BreakItTests::markedPaneFullInventory, 20);
         index.alone("break_wet_and_salted_on_one_wall", BreakItTests::wetAndSaltedOnOneWall, 900);
         index.test("break_two_still_panes_one_removed", BreakItTests::twoStillPanesOneRemoved, 100);
@@ -1053,7 +1053,7 @@ final class BreakItTests {
                 .thenSucceed();
     }
 
-    /** The End has a sky and a clock of its own. The Overworld's stays where it is. */
+    /** The End has a clock of its own, which no sleeper moves. A new pane goes by the Overworld's dawn all the same. */
     private static void learningInTheEnd(GameTestHelper helper) {
         ServerLevel end = helper.getLevel().getServer().getLevel(Level.END);
         helper.assertTrue(end != null, "the test server has no End, so this test proves nothing");
@@ -1081,10 +1081,11 @@ final class BreakItTests {
                 .thenExecuteAfter(CollectingTests.A_WHILE, () -> {
                     helper.assertValueEqual(end.getBlockState(fresh).getValue(DawnglassBlock.CLIMATE), GlassClimate.CLEAR,
                             "climate before dawn");
-                    setEndTime(end, CollectingTests.TOMORROW);
+                    helper.setTime(CollectingTests.TOMORROW);
                 })
                 .thenWaitUntil(() -> helper.assertValueEqual(end.getBlockState(fresh).getValue(DawnglassBlock.CLIMATE),
-                        GlassClimate.STILLED, "climate after a dawn in the End"))
+                        GlassClimate.STILLED, "climate after a dawn in the Overworld"))
+                .thenExecute(() -> setEndTime(end, CollectingTests.TOMORROW))
                 .thenExecuteAfter(CollectingTests.A_WHILE, () -> {
                     helper.assertValueEqual(end.getBlockState(old).getValue(DawnglassBlock.CLIMATE), GlassClimate.CLEAR,
                             "climate of the old pane");

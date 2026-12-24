@@ -149,7 +149,7 @@ pressed on a block, or change spawners.
 | `stilled` | biomes tagged `is_end` | open |
 | `salted` | biomes tagged `is_ocean` | open |
 
-A dimension with no clock of its own (the Nether) uses the Overworld's dawns, for new climates only. Signs work as in 0.3.
+New panes in the Nether, which has no clock, and in the End, whose clock no sleeper moves, go by the Overworld's dawns. Signs work as in 0.3.
 
 | Climate | What it does | Comparator |
 |---|---|---|

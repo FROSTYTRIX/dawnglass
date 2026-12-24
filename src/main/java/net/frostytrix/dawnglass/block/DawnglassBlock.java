@@ -83,6 +83,7 @@ public class DawnglassBlock extends Block implements EntityBlock {
     private static final int WORKING_SIGNAL = 15;
     /** A clear pane shows signs this many times less often than a filled one pours out particles. */
     private static final int SIGN_RARITY = 3;
+    private static final int STILLED_RARITY = 6;
     /** Puffs of morning mist that leave together. */
     private static final int MIST_PUFFS = 6;
     /** No puff goes farther than this, in blocks. Most fade after half of it. */
@@ -294,6 +295,10 @@ public class DawnglassBlock extends Block implements EntityBlock {
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         GlassClimate climate = state.getValue(CLIMATE);
         if (climate != GlassClimate.CLEAR) {
+            // Stilled motes hang around so long that they would hide the glass.
+            if (climate == GlassClimate.STILLED && random.nextInt(STILLED_RARITY) != 0) {
+                return;
+            }
             pourOut(climate, state.getValue(FACING), level, pos, random);
             return;
         }
