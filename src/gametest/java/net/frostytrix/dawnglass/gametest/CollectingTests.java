@@ -21,9 +21,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.TagValueInput;
 
 /** How a pane is placed, and how it takes a climate at dawn. */
@@ -47,10 +48,13 @@ final class CollectingTests {
         index.alone("desert_gives_dry", helper -> dawnGives(helper, Biomes.DESERT, GlassClimate.DRY), 200);
         index.alone("plains_give_nothing", helper -> dawnGives(helper, Biomes.PLAINS, GlassClimate.CLEAR), 200);
         // Hot and rainless like a desert: only the missing sky keeps a Nether biome from giving a climate.
-        index.alone("nether_gives_nothing",
-                helper -> dawnUnderRoofGives(helper, Biomes.NETHER_WASTES, Blocks.NETHERRACK, GlassClimate.CLEAR), 200);
+        index.alone("nether_gives_nothing", helper -> dawnUnderRoofGives(helper, Biomes.NETHER_WASTES,
+                Blocks.NETHERRACK.defaultBlockState(), GlassClimate.CLEAR), 200);
         index.alone("glass_roof_lets_it_learn",
-                helper -> dawnUnderRoofGives(helper, Biomes.SWAMP, Blocks.GLASS, GlassClimate.WET), 200);
+                helper -> dawnUnderRoofGives(helper, Biomes.SWAMP, Blocks.GLASS.defaultBlockState(), GlassClimate.WET), 200);
+        // Leaves only dim sky light by one level, but a pane needs all of it. Persistent ones don't decay during the test.
+        index.alone("leaves_block_learning", helper -> dawnUnderRoofGives(helper, Biomes.SWAMP,
+                Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true), GlassClimate.CLEAR), 200);
         index.alone("roof_blocks_learning", CollectingTests::roofBlocksLearning, 300);
         index.alone("nothing_before_dawn", CollectingTests::nothingBeforeDawn, 200);
         index.alone("learns_only_once", CollectingTests::learnsOnlyOnce, 300);
@@ -61,15 +65,21 @@ final class CollectingTests {
     }
 
     private static void dawnGives(GameTestHelper helper, ResourceKey<Biome> biome, GlassClimate expected) {
-        dawnUnderRoofGives(helper, biome, Blocks.AIR, expected);
+        dawnUnderRoofGives(helper, biome, Blocks.AIR.defaultBlockState(), expected);
     }
 
-    private static void dawnUnderRoofGives(GameTestHelper helper, ResourceKey<Biome> biome, Block roof, GlassClimate expected) {
+    /** Also checks that the climate announced before dawn, which the pane's signs show, is the one it then takes. */
+    private static void dawnUnderRoofGives(GameTestHelper helper, ResourceKey<Biome> biome, BlockState roof,
+            GlassClimate expected) {
         prepare(helper, biome);
         buildRoof(helper, roof);
         placeClear(helper);
         helper.startSequence()
-                .thenExecuteAfter(A_WHILE, () -> helper.setTime(TOMORROW))
+                .thenExecuteAfter(A_WHILE, () -> {
+                    assertClimate(helper, GlassClimate.CLEAR);
+                    assertAnnounced(helper, expected);
+                    helper.setTime(TOMORROW);
+                })
                 .thenExecuteAfter(A_WHILE, () -> {
                     assertClimate(helper, expected);
                     helper.assertTrue(pane(helper).placedAt() >= TOMORROW, "The pane should count from the new dawn");
@@ -80,16 +90,20 @@ final class CollectingTests {
     /** A dawn under a roof is spent: opening the roof later that day gives nothing, the next dawn does. */
     private static void roofBlocksLearning(GameTestHelper helper) {
         prepare(helper, Biomes.SWAMP);
-        buildRoof(helper, Blocks.STONE);
+        buildRoof(helper, Blocks.STONE.defaultBlockState());
         placeClear(helper);
         helper.startSequence()
-                .thenExecuteAfter(A_WHILE, () -> helper.setTime(TOMORROW))
+                .thenExecuteAfter(A_WHILE, () -> {
+                    assertAnnounced(helper, GlassClimate.CLEAR);
+                    helper.setTime(TOMORROW);
+                })
                 .thenExecuteAfter(A_WHILE, () -> {
                     assertClimate(helper, GlassClimate.CLEAR);
                     helper.setBlock(ROOF, Blocks.AIR);
                 })
                 .thenExecuteAfter(A_WHILE, () -> {
                     assertClimate(helper, GlassClimate.CLEAR);
+                    assertAnnounced(helper, GlassClimate.WET);
                     helper.setTime(TOMORROW + Dawn.DAY);
                 })
                 .thenExecuteAfter(A_WHILE, () -> assertClimate(helper, GlassClimate.WET))
@@ -215,7 +229,7 @@ final class CollectingTests {
         helper.setBiome(biome);
     }
 
-    private static void buildRoof(GameTestHelper helper, Block block) {
+    private static void buildRoof(GameTestHelper helper, BlockState block) {
         for (BlockPos pos : BlockPos.betweenClosed(ROOF.offset(-2, 0, -2), ROOF.offset(2, 0, 2))) {
             helper.setBlock(pos.immutable(), block);
         }
@@ -227,6 +241,11 @@ final class CollectingTests {
 
     private static DawnglassBlockEntity pane(GameTestHelper helper) {
         return helper.getBlockEntity(PANE, DawnglassBlockEntity.class);
+    }
+
+    private static void assertAnnounced(GameTestHelper helper, GlassClimate expected) {
+        helper.assertValueEqual(DawnglassBlockEntity.climateAtDawn(helper.getLevel(), helper.absolutePos(PANE)), expected,
+                "climate announced before dawn");
     }
 
     private static void assertClimate(GameTestHelper helper, GlassClimate expected) {

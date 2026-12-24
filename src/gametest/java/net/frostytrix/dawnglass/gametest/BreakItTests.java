@@ -1,6 +1,7 @@
 package net.frostytrix.dawnglass.gametest;
 
 import java.util.List;
+import java.util.function.Function;
 
 import net.frostytrix.dawnglass.ModContent;
 import net.frostytrix.dawnglass.block.GlassClimate;
@@ -11,6 +12,7 @@ import net.frostytrix.dawnglass.core.Climate;
 import net.frostytrix.dawnglass.world.ClimateEffects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -37,11 +39,14 @@ import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ComparatorBlock;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ComparatorBlockEntity;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
@@ -105,6 +110,15 @@ final class BreakItTests {
         index.test("break_frog_keeps_name_and_leash", BreakItTests::frogKeepsNameAndLeash, 20);
         index.test("break_frog_beside_unloaded_chunk", BreakItTests::frogBesideUnloadedChunk, 200);
         index.test("break_two_frogs_one_tick", BreakItTests::twoFrogsOneTick, 20);
+
+        index.alone("break_sign_at_snow_line", BreakItTests::signAtSnowLine, 400);
+        index.alone("break_sign_at_biome_border", BreakItTests::signAtBiomeBorder, 400);
+        index.alone("break_sign_under_one_leaf", BreakItTests::signUnderOneLeaf, 400);
+        index.alone("break_sign_at_night_in_rain", BreakItTests::signAtNightInRain, 600);
+        index.alone("break_sign_world_top", BreakItTests::signWorldTop, 400);
+        index.alone("break_sign_world_bottom", BreakItTests::signWorldBottom, 400);
+        index.alone("break_sign_under_water", BreakItTests::signUnderWater, 400);
+        index.test("break_sign_nether_and_end", BreakItTests::signNetherAndEnd, 100);
     }
 
     // ---- Time ----
@@ -783,7 +797,167 @@ final class BreakItTests {
         helper.succeed();
     }
 
+    // ---- Signs ----
+
+    /**
+     * Two panes above the room, on the last block of rain and the first of snow. The line moves by up to eight blocks from
+     * place to place, so the test looks for it. Taiga's lies above any room here; in colder biomes it can be under the floor.
+     */
+    private static void signAtSnowLine(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        CollectingTests.prepare(helper, Biomes.PLAINS);
+        BlockPos column = helper.absolutePos(LEFT);
+        fillBiome(helper, Biomes.TAIGA, column.offset(-4, 0, -4), column.offset(4, 100, 4));
+        BlockPos lowest = column.above(10);
+        helper.assertValueEqual(precipitationAt(level, lowest), Biome.Precipitation.RAIN, "weather just above the room");
+        BlockPos snow = lowest;
+        while (precipitationAt(level, snow) != Biome.Precipitation.SNOW) {
+            snow = snow.above();
+            helper.assertTrue(level.getBiome(snow).is(Biomes.TAIGA), "the biome ends below the snow line");
+        }
+        BlockPos firstSnow = snow;
+        dawnKeepsSigns(helper, List.of(firstSnow, firstSnow.below()), pos -> {
+            helper.assertTrue(level.canSeeSky(pos), "a pane at the snow line doesn't see the sky");
+            return pos.equals(firstSnow) ? GlassClimate.COLD : GlassClimate.CLEAR;
+        });
+    }
+
+    /** Nine panes in a row across a border. Vanilla blurs borders, so each block is asked for its own biome. */
+    private static void signAtBiomeBorder(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        CollectingTests.prepare(helper, Biomes.DESERT);
+        fillBiome(helper, Biomes.SWAMP, helper.absolutePos(new BlockPos(6, 0, 0)), helper.absolutePos(new BlockPos(10, 7, 10)));
+        List<BlockPos> row = BlockPos.betweenClosedStream(new BlockPos(1, 2, 5), new BlockPos(9, 2, 5))
+                .map(pos -> helper.absolutePos(pos.immutable())).toList();
+        helper.assertTrue(row.stream().anyMatch(pos -> level.getBiome(pos).is(Biomes.DESERT)), "no pane stands in the desert");
+        helper.assertTrue(row.stream().anyMatch(pos -> level.getBiome(pos).is(Biomes.SWAMP)), "no pane stands in the swamp");
+        dawnKeepsSigns(helper, row, pos -> level.getBiome(pos).is(Biomes.SWAMP) ? GlassClimate.WET : GlassClimate.DRY);
+    }
+
+    /** One leaf above is enough to take the sky light from 15 to 14. */
+    private static void signUnderOneLeaf(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        CollectingTests.prepare(helper, Biomes.SWAMP);
+        BlockPos covered = helper.absolutePos(new BlockPos(3, 2, 3));
+        BlockPos open = helper.absolutePos(new BlockPos(7, 2, 7));
+        level.setBlockAndUpdate(covered.above(), Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true));
+        dawnKeepsSigns(helper, List.of(covered, open), pos -> {
+            helper.assertValueEqual(level.getBrightness(LightLayer.SKY, pos), pos.equals(covered) ? 14 : 15, "sky light");
+            return pos.equals(covered) ? GlassClimate.CLEAR : GlassClimate.WET;
+        });
+    }
+
+    /** Players look in the evening, and it may rain. The dark sky must not change the sign. */
+    private static void signAtNightInRain(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        CollectingTests.prepare(helper, Biomes.SWAMP);
+        BlockPos pos = helper.absolutePos(LEFT);
+        level.setBlockAndUpdate(pos, pane(GlassClimate.CLEAR, Direction.NORTH));
+        // Whatever happens below, no other test should start in the rain.
+        helper.runAtTickTime(400, level::resetWeatherCycle);
+        helper.startSequence()
+                .thenWaitUntil(() -> assertSign(helper, pos, GlassClimate.WET))
+                .thenExecute(() -> {
+                    helper.setTime(CollectingTests.TODAY + 17_000);
+                    level.getServer().setWeatherParameters(0, 6_000, true, true);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(level.isRaining() && level.getSkyDarken() > 0, "it isn't dark and raining yet"))
+                .thenExecute(() -> {
+                    GlassClimate sign = DawnglassBlockEntity.climateAtDawn(level, pos);
+                    level.resetWeatherCycle();
+                    helper.assertValueEqual(sign, GlassClimate.WET, "sign at night in the rain");
+                })
+                .thenWaitUntil(() -> helper.assertFalse(level.isRaining(), "it is still raining"))
+                .thenSucceed();
+    }
+
+    private static void signWorldTop(GameTestHelper helper) {
+        CollectingTests.prepare(helper, Biomes.PLAINS);
+        BlockPos top = helper.absolutePos(LEFT).atY(helper.getLevel().getMaxY());
+        fillDesert(helper, top);
+        dawnKeepsSigns(helper, List.of(top), pos -> GlassClimate.DRY);
+    }
+
+    /** On the lowest layer, one pane under the ground and one at the bottom of a shaft open to the sky. */
+    private static void signWorldBottom(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        CollectingTests.prepare(helper, Biomes.PLAINS);
+        BlockPos shaft = helper.absolutePos(LEFT).atY(level.getMinY());
+        BlockPos buried = helper.absolutePos(RIGHT).atY(level.getMinY());
+        fillDesert(helper, shaft);
+        fillDesert(helper, buried);
+        for (int y = shaft.getY(); y < helper.absolutePos(LEFT).getY(); y++) {
+            level.setBlockAndUpdate(shaft.atY(y), Blocks.AIR.defaultBlockState());
+        }
+        dawnKeepsSigns(helper, List.of(shaft, buried), pos -> pos.equals(shaft) ? GlassClimate.DRY : GlassClimate.CLEAR);
+    }
+
+    /** One block of water above a pane dims the sky as a leaf does. The glass round it lets all light through. */
+    private static void signUnderWater(GameTestHelper helper) {
+        CollectingTests.prepare(helper, Biomes.SWAMP);
+        BlockPos under = new BlockPos(5, 2, 5);
+        BlockPos open = helper.absolutePos(new BlockPos(2, 2, 2));
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            helper.setBlock(under.above().relative(side), Blocks.GLASS);
+        }
+        helper.setBlock(under, pane(GlassClimate.CLEAR, Direction.NORTH));
+        helper.setBlock(under.above(), Blocks.WATER);
+        dawnKeepsSigns(helper, List.of(helper.absolutePos(under), open),
+                pos -> pos.equals(open) ? GlassClimate.WET : GlassClimate.CLEAR);
+    }
+
+    /** The Nether is hot and dry but has no sky and no clock. The End has both, but no climate. */
+    private static void signNetherAndEnd(GameTestHelper helper) {
+        ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
+        ServerLevel end = helper.getLevel().getServer().getLevel(Level.END);
+        helper.assertTrue(nether != null && end != null, "the test server has no Nether or no End, so this test proves nothing");
+        BlockPos pos = new BlockPos(8, 100, 8);
+        nether.getChunk(0, 0);
+        Biome.ClimateSettings hot = nether.getBiome(pos).value().getModifiedClimateSettings();
+        helper.assertValueEqual(Climate.of(false, hot.hasPrecipitation(), hot.temperature(), hot.downfall()), Climate.DRY,
+                "climate of the Nether biome alone");
+        helper.assertValueEqual(DawnglassBlockEntity.climateAtDawn(nether, pos), GlassClimate.CLEAR, "sign in the Nether");
+
+        BlockPos high = pos.atY(200);
+        end.getChunk(0, 0);
+        helper.assertTrue(end.canSeeSky(high), "the End has no open sky here, so this test proves nothing");
+        helper.assertValueEqual(DawnglassBlockEntity.climateAtDawn(end, high), GlassClimate.CLEAR, "sign in the End");
+        helper.succeed();
+    }
+
     // ---- Helpers ----
+
+    /** Hangs a clear pane at each place, waits for its sign, lets dawn come, and checks that it learned what the sign said. */
+    private static void dawnKeepsSigns(GameTestHelper helper, List<BlockPos> panes, Function<BlockPos, GlassClimate> expected) {
+        ServerLevel level = helper.getLevel();
+        panes.forEach(pos -> level.setBlockAndUpdate(pos, pane(GlassClimate.CLEAR, Direction.NORTH)));
+        helper.startSequence()
+                // Light is worked out on another thread, so wait for the signs rather than for a number of ticks.
+                .thenWaitUntil(() -> panes.forEach(pos -> assertSign(helper, pos, expected.apply(pos))))
+                .thenExecuteAfter(CollectingTests.A_WHILE, () -> {
+                    panes.forEach(pos -> assertSign(helper, pos, expected.apply(pos)));
+                    helper.setTime(CollectingTests.TOMORROW);
+                })
+                .thenExecuteAfter(CollectingTests.A_WHILE, () -> panes.forEach(pos -> helper.assertValueEqual(
+                        level.getBlockState(pos).getValue(DawnglassBlock.CLIMATE), expected.apply(pos),
+                        "climate after dawn at " + pos.toShortString())))
+                .thenSucceed();
+    }
+
+    private static void assertSign(GameTestHelper helper, BlockPos pos, GlassClimate expected) {
+        helper.assertValueEqual(DawnglassBlockEntity.climateAtDawn(helper.getLevel(), pos), expected,
+                "sign at " + pos.toShortString());
+    }
+
+    private static Biome.Precipitation precipitationAt(ServerLevel level, BlockPos pos) {
+        return level.getBiome(pos).value().getPrecipitationAt(pos, level.getSeaLevel());
+    }
+
+    private static void fillBiome(GameTestHelper helper, ResourceKey<Biome> key, BlockPos from, BlockPos to) {
+        ServerLevel level = helper.getLevel();
+        Holder<Biome> biome = level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(key);
+        helper.assertTrue(FillBiomeCommand.fill(level, from, to, biome).left().isPresent(), "could not fill the biome");
+    }
 
     private static boolean isWorking(GameTestHelper helper, BlockPos pane) {
         return helper.getBlockEntity(pane, DawnglassBlockEntity.class).isWorking();

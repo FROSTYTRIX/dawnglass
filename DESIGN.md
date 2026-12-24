@@ -115,6 +115,7 @@ Chosen by the council (`council/0.3/VERDICT.md`). No rule changes: both make the
 
 - Signs land on the glass; a filled pane pours out of its copper side. The two must never look alike.
 - One shared function decides both the signs and what dawn gives. The client asks it, with no packet and no saved data.
+- An upright pane with a block right above it shows no signs, because nothing can fall onto its edge. It still learns.
 - Limits: a roof built before dawn stops the signs and the learning together. With the daylight cycle stopped, signs show and
   no dawn comes. The client's light can lag for a moment after a block changes.
 

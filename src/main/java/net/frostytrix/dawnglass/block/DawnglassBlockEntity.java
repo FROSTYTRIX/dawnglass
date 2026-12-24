@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -67,17 +68,22 @@ public class DawnglassBlockEntity extends BlockEntity {
         }
 
         waitFrom(level, now);
-        if (!level.canSeeSky(pos)) {
-            return;
-        }
-        GlassClimate climate = climateAt(level, pos);
+        GlassClimate climate = climateAtDawn(level, pos);
         if (climate != GlassClimate.CLEAR) {
             level.setBlock(pos, state.setValue(DawnglassBlock.CLIMATE, climate), Block.UPDATE_ALL);
             level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.0F, 1.0F);
         }
     }
 
-    private static GlassClimate climateAt(ServerLevel level, BlockPos pos) {
+    /**
+     * What a clear pane here would take if dawn came now, or clear if it would learn nothing. Both the
+     * dawn and the signs a pane shows use this one rule.
+     */
+    public static GlassClimate climateAtDawn(Level level, BlockPos pos) {
+        // Without a clock no dawn ever comes.
+        if (level.dimensionType().defaultClock().isEmpty() || !level.canSeeSky(pos)) {
+            return GlassClimate.CLEAR;
+        }
         Biome biome = level.getBiome(pos).value();
         Biome.ClimateSettings settings = biome.getModifiedClimateSettings();
         boolean snowsHere = biome.getPrecipitationAt(pos, level.getSeaLevel()) == Biome.Precipitation.SNOW;

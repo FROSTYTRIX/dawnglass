@@ -72,6 +72,44 @@ Why `frog_beside_unloaded_chunk` failed: it put water on the chunk's last column
 reading the neighbour across the border loads that chunk. The test's guard caught this before the lookup ran, so that run said
 nothing about the mod. The test now sets nothing on that column and only asks about it. It has held since.
 
+## 0.3: first signs
+
+Eight new tests on `climateAtDawn(Level, BlockPos)`, the rule that signs and dawn share. All but the last two rows check the
+sign, let dawn come, and check that the pane learned the same thing. All eight hold, and the full suite passes: 125 of 125.
+
+| Test (`break_`) | Attack | Expected | Result | Owner to fix |
+|---|---|---|---|---|
+| `sign_at_snow_line` | Taiga, panes on the last block of rain and the first of snow | Nothing below, cold above | held (0.3, run 2); run 1 failed in the test's own setup (see below) | skeptic (test) |
+| `sign_at_biome_border` | Nine panes in a row from desert to swamp | Each follows the biome of its own block | held (0.3, run 1) | explorer |
+| `sign_under_one_leaf` | Sky light 14 under one leaf, 15 beside it | Nothing at 14, wet at 15 | held (0.3, run 1) | explorer |
+| `sign_world_top` | Desert, highest layer | Dry | held (0.3, run 1) | explorer |
+| `sign_world_bottom` | Desert, lowest layer: one pane buried, one in an open shaft | Nothing buried, dry in the shaft | held (0.3, run 1) | explorer |
+| `sign_under_water` | One block of water above the pane | Nothing: water dims the sky to 14 | held (0.3, run 1) | explorer |
+| `sign_at_night_in_rain` | Midnight in a storm, no dawn afterwards | Still wet | held (0.3, run 1) | explorer |
+| `sign_nether_and_end` | The rule asked in the real Nether and End, no pane placed | Nothing in either | held (0.3, run 1) | explorer |
+
+Why `sign_at_snow_line` failed: it used windswept hills, where the first snow lies between y -13 and 2 in the test world,
+depending on the place (300,000 places sampled). Rooms start at y 4, so it already snowed where the test began to look, and
+it stopped before asking for a sign. That run said nothing about the mod. It now uses taiga, where the first snow lies
+between y 27 and 42, above any room, and looks for the line from the room upward. It also checks that both panes see the
+sky, so that "nothing" on the lower one can only come from its climate.
+
+Read in the 26.3 sources:
+
+- **Night and rain don't change the sign.** `canSeeSky` asks for stored sky light of 15. The darkening of night and storms is
+  kept apart (`getSkyDarken`) and only subtracted by other methods. The client doesn't override either `canSeeSky` or the light it reads.
+- **The client has the same climate numbers.** The server sends temperature, downfall, precipitation and sea level, after any
+  biome changes made by other mods. The noise that moves the snow line has a fixed seed.
+- **The tests ask the server.** They show that the shared rule is right, not that particles appear. The client was checked
+  by eye.
+
+Seen in the client:
+
+- Drips, dust and flakes land on upright and flat clear panes.
+- Stacked panes, and glass right on top of a pane, drew nothing odd.
+- At night in rain, a wet pane's drips can't be told from the rain itself.
+- A pane under a leaf couldn't be judged from the pictures. Only `sign_under_one_leaf` covers it.
+
 ## What the tests can and can't show
 
 - **Real chunk unload.** Run 1 showed that the test server really unloads a released chunk: the old block entity was

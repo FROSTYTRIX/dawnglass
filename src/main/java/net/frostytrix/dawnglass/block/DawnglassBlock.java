@@ -38,7 +38,11 @@ public class DawnglassBlock extends Block implements EntityBlock {
     private static final VoxelShape FACING_NORTH_OR_SOUTH = Block.box(0, 0, 7, 16, 16, 9);
     private static final VoxelShape FACING_EAST_OR_WEST = Block.box(7, 0, 0, 9, 16, 16);
     private static final VoxelShape FACING_DOWN = Block.box(0, 7, 0, 16, 9, 16);
+    /** Height of the upper face of a flat pane. */
+    private static final double FLAT_TOP = 9 / 16.0;
     private static final int WORKING_SIGNAL = 15;
+    /** A clear pane shows signs this many times less often than a filled one pours out particles. */
+    private static final int SIGN_RARITY = 3;
 
     public DawnglassBlock(Properties properties) {
         super(properties);
@@ -136,17 +140,28 @@ public class DawnglassBlock extends Block implements EntityBlock {
 
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-        ParticleOptions particle = switch (state.getValue(CLIMATE)) {
-            case CLEAR -> null;
+        GlassClimate climate = state.getValue(CLIMATE);
+        if (climate != GlassClimate.CLEAR) {
+            pourOut(particleOf(climate), state.getValue(FACING), level, pos, random);
+        } else if (random.nextInt(SIGN_RARITY) == 0) {
+            GlassClimate coming = DawnglassBlockEntity.climateAtDawn(level, pos);
+            if (coming != GlassClimate.CLEAR) {
+                fallOnto(particleOf(coming), state.getValue(FACING), level, pos, random);
+            }
+        }
+    }
+
+    private static ParticleOptions particleOf(GlassClimate climate) {
+        return switch (climate) {
+            case CLEAR -> throw new IllegalArgumentException("A clear pane has no particle");
             case COLD -> ParticleTypes.SNOWFLAKE;
             case WET -> ParticleTypes.FALLING_WATER;
             case DRY -> new BlockParticleOption(ParticleTypes.FALLING_DUST, Blocks.SAND.defaultBlockState());
         };
-        if (particle == null) {
-            return;
-        }
+    }
 
-        Direction front = state.getValue(FACING);
+    /** A filled pane at work: the climate leaves through its front. */
+    private static void pourOut(ParticleOptions particle, Direction front, Level level, BlockPos pos, RandomSource random) {
         if (front == Direction.DOWN) {
             level.addParticle(particle,
                     pos.getX() + random.nextDouble(),
@@ -164,5 +179,30 @@ public class DawnglassBlock extends Block implements EntityBlock {
                 pos.getY() + 0.2 + random.nextDouble() * 0.7,
                 pos.getZ() + 0.5 + front.getStepZ() * out + side.getStepZ() * across,
                 front.getStepX() * 0.08, 0, front.getStepZ() * 0.08);
+    }
+
+    /**
+     * A clear pane showing what dawn would bring: one particle falls from above and lands on the glass. It never starts
+     * inside a block: right under one, a flat pane has just enough room left and an upright pane shows nothing.
+     */
+    private static void fallOnto(ParticleOptions particle, Direction front, Level level, BlockPos pos, RandomSource random) {
+        Direction.Axis thin = front.getAxis();
+        boolean flat = thin == Direction.Axis.Y;
+        BlockPos above = pos.above();
+        boolean covered = !level.getBlockState(above).getCollisionShape(level, above).isEmpty();
+        if (covered && !flat) {
+            return;
+        }
+
+        double drop = covered ? 0.2 : 0.7 + random.nextDouble() * 0.3;
+        // Above an upright pane, aim at the middle of its thin top edge.
+        double x = thin == Direction.Axis.X ? 0.5 : 0.15 + random.nextDouble() * 0.7;
+        double z = thin == Direction.Axis.Z ? 0.5 : 0.15 + random.nextDouble() * 0.7;
+        // Snowflakes drift sideways at random. Any slower, too many would miss a thin edge.
+        level.addParticle(particle,
+                pos.getX() + x,
+                pos.getY() + (flat ? FLAT_TOP : 1) + drop,
+                pos.getZ() + z,
+                0, -0.25, 0);
     }
 }

@@ -1,7 +1,15 @@
 package net.frostytrix.dawnglass.gametest;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 
+import net.frostytrix.dawnglass.Dawnglass;
 import net.frostytrix.dawnglass.ModContent;
 import net.frostytrix.dawnglass.block.GlassClimate;
 import net.frostytrix.dawnglass.block.DawnglassBlock;
@@ -10,21 +18,27 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.locale.Language;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
 
-/** Crafting, breaking and placing a pane. */
+/** Crafting, breaking and placing a pane, and what its tooltip says. */
 final class ItemTests {
     private static final BlockPos FLOOR = new BlockPos(5, 0, 5);
     private static final BlockPos PANE = FLOOR.above();
+    private static final String TEXT = "block.dawnglass.dawnglass";
 
     private ItemTests() {
     }
@@ -32,10 +46,12 @@ final class ItemTests {
     static void addTo(TestIndex index) {
         index.test("recipe_crafts_one_clear_pane", ItemTests::recipeCraftsOneClearPane, 20);
         index.test("clear_pane_stacks_after_use", ItemTests::clearPaneStacksAfterUse, 20);
+        index.test("texts_match_the_language_file", ItemTests::textsMatchTheLanguageFile, 20);
         for (GlassClimate climate : GlassClimate.values()) {
             String name = climate.getSerializedName();
             index.test("breaking_keeps_climate_" + name, helper -> breakingKeepsClimate(helper, climate), 20);
             index.test("placing_restores_climate_" + name, helper -> placingRestoresClimate(helper, climate), 20);
+            index.test("tooltip_lines_" + name, helper -> tooltipLines(helper, climate), 20);
         }
     }
 
@@ -70,6 +86,54 @@ final class ItemTests {
         helper.assertBlockPresent(ModContent.DAWNGLASS.get(), PANE);
         helper.assertBlockProperty(PANE, DawnglassBlock.CLIMATE, climate);
         helper.succeed();
+    }
+
+    private static void tooltipLines(GameTestHelper helper, GlassClimate climate) {
+        List<String> expected = switch (climate) {
+            case CLEAR -> List.of("clear.hint", "clear.signs");
+            case COLD -> List.of("cold.hint", "reach", "use", "cold.frogs");
+            case WET -> List.of("wet.hint", "reach", "use");
+            case DRY -> List.of("dry.hint", "reach", "use", "dry.frogs");
+        };
+        helper.assertValueEqual(tooltipKeys(helper, climate), expected.stream().map(key -> TEXT + "." + key).toList(), "tooltip lines");
+        helper.succeed();
+    }
+
+    /** A missing text would show its raw key to the player, and one nothing asks for is a leftover. */
+    private static void textsMatchTheLanguageFile(GameTestHelper helper) {
+        Set<String> asked = new TreeSet<>();
+        for (GlassClimate climate : GlassClimate.values()) {
+            ItemStack stack = DawnglassItem.of(climate);
+            asked.add(key(stack.getItem().getName(stack)));
+            asked.addAll(tooltipKeys(helper, climate));
+        }
+        Map<String, String> texts = englishTexts();
+        helper.assertValueEqual(new TreeSet<>(texts.keySet()), asked, "keys in en_us.json");
+        texts.forEach((key, text) -> helper.assertFalse(text.isBlank(), key + " should have a text"));
+        helper.succeed();
+    }
+
+    /** The keys of our own lines, in order, from the tooltip a player sees. */
+    private static List<String> tooltipKeys(GameTestHelper helper, GlassClimate climate) {
+        return DawnglassItem.of(climate).getTooltipLines(Item.TooltipContext.of(helper.getLevel()), null, TooltipFlag.NORMAL).stream()
+                .map(ItemTests::key)
+                .filter(key -> key.startsWith(TEXT + "."))
+                .toList();
+    }
+
+    /** The translation key of this text, or nothing for any other kind. The name on top of a tooltip is wrapped, so it has none. */
+    private static String key(Component text) {
+        return text.getContents() instanceof TranslatableContents translatable ? translatable.getKey() : "";
+    }
+
+    private static Map<String, String> englishTexts() {
+        Map<String, String> texts = new HashMap<>();
+        try (InputStream file = Dawnglass.class.getResourceAsStream("/assets/dawnglass/lang/en_us.json")) {
+            Language.loadFromJson(file, texts::put);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return texts;
     }
 
     private static ItemStack craft(GameTestHelper helper) {

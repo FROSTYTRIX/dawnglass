@@ -11,8 +11,8 @@ cauldron and steps 8 and 9.
 |---|---|---|
 | 0:00 | Gather wood, stone, copper, sand, and wool if you see sheep | Picking up a copper ingot unlocks the dawnglass recipe |
 | 5:00 | 1. Craft copper, glass pane, copper in a column, twice | Two clear dawnglasses that stack. The tooltip says to leave one under open sky, somewhere snowy, swampy or scorching |
-| 5:30 | 2. Stand one in the snow, nothing above it, not even leaves | Copper frame towards you, green frame on the far side, streaked glass |
-| 6:00 | 3. Walk north and stand the other in the swamp, clear of the trees | The same pane |
+| 5:30 | 2. Stand one in the snow, nothing above it, not even leaves | Copper frame towards you, green frame on the far side, streaked glass. Within a few seconds, snowflakes fall onto its top edge: this place will work |
+| 6:00 | 3. Walk north and stand the other in the swamp, clear of the trees | The same pane, with drips falling onto it. Under a tree nothing falls, and nothing would be learned |
 | 6:30 | Until dark: in the swamp, build a small hut with a roof and a bare floor, at least 5 blocks deep. No torches inside | Snow settles only on a bare floor in dim light, and water outside in the snow would freeze by itself |
 | 10:30 | 4. Sleep. The game doesn't let you any earlier | The swamp pane chimes if you're near it. Drops now hang on its glass, and water falls from its front |
 | 11:00 | 5. Break it, go and break the one in the snow | They drop without silk touch, as Misted and Frosted Dawnglass. They don't stack together, and each tooltip mentions the other |
@@ -39,10 +39,13 @@ Any world with a frosted pane will do; creative is fine.
 ## What was tested
 
 - **Rules:** 113 unit tests on climates, dawn, reach and pulse.
-- **Mechanics:** 110 game tests on a real server, all passing, including a chunk unloaded over a dawn, a full inventory, two
+- **Mechanics:** 124 game tests on a real server, all passing, including a chunk unloaded over a dawn, a full inventory, two
   players on one pane and one cauldron, explosions, pistons, the world's top and bottom, and the clock turned back.
 - **New in 0.2:** panes hung flat, the signal through a real comparator and across a chunk unload, a pane switching itself with a
   piston, and frogs under cold, dry, both, wet and no panes.
+- **New in 0.3:** what a clear pane shows matches what it learns, at the snow line, at a biome border, under a leaf, under water,
+  at the top and bottom of the world, and at night in the rain. Nothing shows in the Nether or the End. In the client, flakes,
+  drips and dust were filmed landing on clear panes.
 - **In the client:** flat panes from below, above and inside a room, with their particles; textures front and back, icons, a wall with both panes running for 1600 ticks, a pane left waiting
   across a real quit and reopen, and both climates collected on this seed's own terrain. No errors from the mod and no
   missing textures in the log. The scenes were set up with commands.
@@ -59,7 +62,7 @@ Any world with a frosted pane will do; creative is fine.
   with mock players.
 - **The 0.2 steps by hand.** Sneaking to hang a pane was only done by scripts, and tadpoles were set one tick short of
   growing up.
-- **How it feels:** whether 5 seconds is too slow, whether snow indoors gets annoying, whether the tooltips are enough.
+- **How it feels:** whether a new player understands the signs on a clear pane; whether 5 seconds is too slow, whether snow indoors gets annoying, whether the tooltips are enough.
 - **Sound.** The chime and the sponge were never heard; the game ran muted.
 - **A dedicated server** with a remote client.
 - **Other mods:** modded biomes, dimensions and clocks, shaders, minimaps, recipe viewers.

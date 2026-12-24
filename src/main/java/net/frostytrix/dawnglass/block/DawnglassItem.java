@@ -48,7 +48,10 @@ public class DawnglassItem extends BlockItem {
             TooltipFlag flag) {
         GlassClimate climate = climateOf(stack);
         lines.accept(line(climate.getSerializedName() + ".hint"));
-        if (climate != GlassClimate.CLEAR) {
+        if (climate == GlassClimate.CLEAR) {
+            lines.accept(line("clear.signs"));
+        } else {
+            lines.accept(line("reach"));
             lines.accept(line("use"));
         }
         if (climate == GlassClimate.COLD || climate == GlassClimate.DRY) {

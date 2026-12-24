@@ -3,9 +3,11 @@
 To resume: read this file, then `DESIGN.md` for the rules and owners, then `git log`. Build with `./gradlew build`, test with `./gradlew runGameTestServer`, play with `./gradlew runClient`.
 
 ## State
-**0.3 is being built on the branch `0.3`:** first signs on a clear pane, and clearer tooltips. Rules are in `DESIGN.md`.
+**0.3.0 is complete, on the branch `0.3`.** A clear pane shows whether its place will work, and the tooltips say which side
+works, how far, and what stops it. No rule changed since 0.2. Build green, 113 unit tests and 124 game tests pass (the
+server says 125: one is Minecraft's own).
 
-**0.2.0 is complete, on the branch `0.2`.** It adds skylights, a comparator signal, and frogs that take a pane's climate.
+**0.2.0 is tagged `v0.2.0`.** It adds skylights, a comparator signal, and frogs that take a pane's climate.
 Build green, 113 unit tests and 110 game tests pass (the server says 111: one is Minecraft's own), three runs in a row.
 
 **0.1.1 is on `main`, tagged `v0.1.1`**: the first version under its final name. Nothing has been pushed or published.
@@ -20,6 +22,8 @@ Build green, 113 unit tests and 110 game tests pass (the server says 111: one is
 - `PLAYTEST.md`, on a seed checked in game.
 - 0.2 council (`council/0.2/VERDICT.md`): ten proposals, three built. Four holes in the design were found by reading and
   fixed before the first test run. Flat panes and their particles were checked in the client.
+- 0.3 council (`council/0.3/VERDICT.md`), built from a walkthrough of the first hour (`council/0.3/WALKTHROUGH.md`).
+- Two real clients in one world, and the cost of many panes: results in `PLAYTEST.md`.
 
 ## A trap in the game tests
 Don't touch blocks or biomes from a test listener (`testPassed`, `testFailed`). By then the runner has already released the
@@ -29,8 +33,8 @@ so nothing needs putting back except the clock.
 ## Next
 1. Play `PLAYTEST.md` by hand. Nobody has yet. Most likely to change: the 5-second pulse (`core/Pulse.PERIOD`), and how
    snow indoors feels.
-2. Try a dedicated server with two real players.
-3. Merge `0.2` into `main` once it has been played, then pick from "Later" in `ROADMAP.md`.
+2. Try a dedicated server and a real network. Two clients on one machine already worked.
+3. Merge `0.3` into `main` once it has been played, then pick from "Later" in `ROADMAP.md`.
 
 ## Before publishing
 - Search CurseForge by hand for "Dawnglass". Nothing was found on Modrinth or by web search, but CurseForge refuses
