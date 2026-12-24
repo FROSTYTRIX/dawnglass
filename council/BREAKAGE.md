@@ -6,7 +6,7 @@ Owner is who fixes the mod if the attack succeeds, by file. A test that is wrong
 | Test (`break_`) | Attack | Expected | Result | Owner to fix |
 |---|---|---|---|---|
 | `saved_before_dawn` | Pane saved in the evening with `saveWithFullMetadata`, loaded with `loadStatic` after dawn | Learns: the time it was placed is saved | held (run 1) | explorer |
-| `chunk_unloaded_over_dawn` | The chunk really unloads in the evening and comes back after dawn | Learns | run 1: failed, test at fault (see below); rewritten, not run again yet | skeptic (test) |
+| `chunk_unloaded_over_dawn` | The chunk really unloads in the evening and comes back after dawn | Learns | held (run 2); run 1 failed on the test's own timing (see below) | skeptic (test) |
 | `moved_after_dawn` | Clear pane picked up in the evening, set down the next morning | Stays clear until the following dawn | held (run 1) | explorer |
 | `clock_turned_back` | Placed on day 1, clock set back to day 0 | Stays clear at first, then learns at the next dawn | held (run 1) | explorer |
 | `reach_over_unloaded_chunk` | Pulse two blocks from an unloaded chunk, in all three climates | Works on the loaded side, never loads the other | held (run 1) | gremlin |
@@ -18,7 +18,7 @@ Owner is who fixes the mod if the attack succeeds, by file. A test that is wrong
 | `partner_destroyed` | Cold pane destroyed after the first mixed pulse | Cauldron stays at powder snow 1 for two more pulses | held (run 1) | gremlin |
 | `replaced_by_stone` | Pane overwritten by stone between pulses | No block entity left, nothing more happens | held (run 1) | explorer |
 | `replaced_by_other_climate` | Wet pane's state changed to dry in place | Dries the mud, never fills the cauldron | held (run 1) | explorer |
-| `explosion` | Eight panes round a blast with vanilla's drop decay on | All eight drop: four clear, four wet | run 1: **broken**, 3 of 4 clear panes dropped; fix not run yet | purist (loot table) |
+| `explosion` | Eight panes round a blast with vanilla's drop decay on | All eight drop: four clear, four wet | run 1: **broken**, 3 of 4 clear panes dropped; fixed, held (run 2) | purist (loot table) |
 | `piston_push` | Piston pushes a pane | Piston doesn't extend, pane stays | held (run 1) | lead (block properties) |
 | `sticky_piston_pull` | Sticky piston pulls a pane | Pane stays | held (run 1) | lead (block properties) |
 | `world_top` | Cold pane at the highest layer, half its cube outside the world | Snows on the last layer, no crash | held (run 1) | gremlin |
@@ -33,10 +33,16 @@ Owner is who fixes the mod if the attack succeeds, by file. A test that is wrong
   under two seconds while the chunk loaded on other threads, and nothing checked that the pane had ticked before the
   unload. A pane notes its placing time on its first tick, so one that never ticked has none to save, and starts waiting
   after the dawn it should have learned from. That is the likely cause, not a proven one: run 1 didn't log it. The new
-  version waits until the chunk ticks, and checks the placing time on both sides of the unload.
+  version waits until the chunk ticks, and checks the placing time on both sides of the unload. It passed.
 - **Unloaded border.** That test calls the pulse directly. In normal play a ticking chunk's direct neighbours are loaded,
   so this guards the lookup itself, not a situation players should reach.
 - **Mock players.** They aren't connected clients. Lag and what each player sees aren't covered.
 - **Item pickup.** `full_inventory` adds to the inventory directly instead of walking over a dropped item.
 - **Crashes.** An exception thrown by the mod while ticking stops the whole server, not just one test. If the run ends
   early, read the crash report before trusting any result.
+
+## Second attack, by reading
+
+Engineer, who wrote neither the pane nor the effects, checked both against the 26.3 sources: sleep, separate clocks,
+changed day speed, pistons mid-pulse, comparators, sponge loops, a lake, chunk borders and 50 panes on one cauldron. No
+defect a survival player can reach. The cost of 50 panes was estimated, not measured.

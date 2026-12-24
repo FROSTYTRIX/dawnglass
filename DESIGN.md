@@ -63,6 +63,13 @@ vanilla already does somewhere in the world.
 each tooltip says in one line what to do with it, and the
 frosted and misted ones hint at each other. The tooltips are the whole tutorial.
 
+## Known limits
+
+- With the daylight cycle stopped, or in a dimension with no clock, a clear pane never learns.
+- A datapack that changes how many ticks a day has puts the pane's dawn out of step with sunrise.
+- Structure blocks and `/clone` copy the time a pane was placed, so an old clear pane can learn at once. Creative only.
+- Soul sand and dirt path floors let a climate through to the room below.
+
 ## Cut from 0.1
 
 Ice glass feeding hoppers (ice drops nothing without silk touch, so the pitch's claim was false) · more climates (Nether,
