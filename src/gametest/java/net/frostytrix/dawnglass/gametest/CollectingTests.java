@@ -52,24 +52,24 @@ final class CollectingTests {
     }
 
     static void addTo(TestIndex index) {
-        index.alone("snowy_place_gives_cold", helper -> dawnGives(helper, Biomes.SNOWY_PLAINS, GlassClimate.COLD), 200);
-        index.alone("swamp_gives_wet", helper -> dawnGives(helper, Biomes.SWAMP, GlassClimate.WET), 200);
-        index.alone("desert_gives_dry", helper -> dawnGives(helper, Biomes.DESERT, GlassClimate.DRY), 200);
-        index.alone("plains_give_nothing", helper -> dawnGives(helper, Biomes.PLAINS, GlassClimate.CLEAR), 200);
+        index.alone("snowy_place_gives_cold", helper -> dawnGives(helper, Biomes.SNOWY_PLAINS, GlassClimate.COLD), 2000);
+        index.alone("swamp_gives_wet", helper -> dawnGives(helper, Biomes.SWAMP, GlassClimate.WET), 2000);
+        index.alone("desert_gives_dry", helper -> dawnGives(helper, Biomes.DESERT, GlassClimate.DRY), 2000);
+        index.alone("plains_give_nothing", helper -> dawnGives(helper, Biomes.PLAINS, GlassClimate.CLEAR), 2000);
         // Hot and rainless like a desert: only the missing sky keeps a Nether biome from giving a climate.
         index.alone("nether_gives_nothing", helper -> dawnUnderRoofGives(helper, Biomes.NETHER_WASTES,
-                Blocks.NETHERRACK.defaultBlockState(), GlassClimate.CLEAR), 200);
+                Blocks.NETHERRACK.defaultBlockState(), GlassClimate.CLEAR), 2000);
         index.alone("glass_roof_lets_it_learn",
-                helper -> dawnUnderRoofGives(helper, Biomes.SWAMP, Blocks.GLASS.defaultBlockState(), GlassClimate.WET), 200);
+                helper -> dawnUnderRoofGives(helper, Biomes.SWAMP, Blocks.GLASS.defaultBlockState(), GlassClimate.WET), 2000);
         // Leaves only dim sky light by one level, but a pane needs all of it. Persistent ones don't decay during the test.
         index.alone("leaves_block_learning", helper -> dawnUnderRoofGives(helper, Biomes.SWAMP,
-                Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true), GlassClimate.CLEAR), 200);
+                Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true), GlassClimate.CLEAR), 2000);
         addNewPlaces(index);
-        index.alone("nether_teaches_only_new_panes", CollectingTests::netherTeachesOnlyNewPanes, 1200);
+        index.alone("nether_teaches_only_new_panes", CollectingTests::netherTeachesOnlyNewPanes, 20000);
         index.alone("roof_blocks_learning", CollectingTests::roofBlocksLearning, 300);
-        index.alone("nothing_before_dawn", CollectingTests::nothingBeforeDawn, 200);
+        index.alone("nothing_before_dawn", CollectingTests::nothingBeforeDawn, 2000);
         index.alone("learns_only_once", CollectingTests::learnsOnlyOnce, 300);
-        index.alone("dawn_passed_while_away", CollectingTests::dawnPassedWhileAway, 200);
+        index.alone("dawn_passed_while_away", CollectingTests::dawnPassedWhileAway, 2000);
         index.alone("clock_turned_back", CollectingTests::clockTurnedBack, 300);
         index.test("front_faces_the_player", CollectingTests::frontFacesThePlayer, 40);
         index.test("placing_by_hand_marks_the_pane", CollectingTests::placingByHandMarksThePane, 20);
@@ -81,16 +81,16 @@ final class CollectingTests {
     private static void addNewPlaces(TestIndex index) {
         BlockState open = Blocks.AIR.defaultBlockState();
         BlockState roof = Blocks.STONE.defaultBlockState();
-        index.alone("ocean_gives_salted", helper -> dawnGives(helper, Biomes.OCEAN, open, true, GlassClimate.SALTED), 200);
-        index.alone("end_gives_stilled", helper -> dawnGives(helper, Biomes.END_HIGHLANDS, open, true, GlassClimate.STILLED), 200);
-        index.alone("deep_dark_gives_hushed", helper -> dawnGives(helper, Biomes.DEEP_DARK, roof, true, GlassClimate.HUSHED), 200);
-        index.alone("old_pane_ignores_ocean", helper -> dawnGives(helper, Biomes.OCEAN, open, false, GlassClimate.CLEAR), 200);
-        index.alone("old_pane_ignores_end", helper -> dawnGives(helper, Biomes.END_HIGHLANDS, open, false, GlassClimate.CLEAR), 200);
-        index.alone("old_pane_ignores_deep_dark", helper -> dawnGives(helper, Biomes.DEEP_DARK, roof, false, GlassClimate.CLEAR), 200);
-        index.alone("ocean_needs_open_sky", helper -> dawnGives(helper, Biomes.OCEAN, roof, true, GlassClimate.CLEAR), 200);
-        index.alone("end_needs_open_sky", helper -> dawnGives(helper, Biomes.END_HIGHLANDS, roof, true, GlassClimate.CLEAR), 200);
-        index.alone("new_pane_still_learns_wet", helper -> dawnGives(helper, Biomes.SWAMP, open, true, GlassClimate.WET), 200);
-        index.alone("new_pane_learns_nothing_in_plains", helper -> dawnGives(helper, Biomes.PLAINS, open, true, GlassClimate.CLEAR), 200);
+        index.alone("ocean_gives_salted", helper -> dawnGives(helper, Biomes.OCEAN, open, true, GlassClimate.SALTED), 2000);
+        index.alone("end_gives_stilled", helper -> dawnGives(helper, Biomes.END_HIGHLANDS, open, true, GlassClimate.STILLED), 2000);
+        index.alone("deep_dark_gives_hushed", helper -> dawnGives(helper, Biomes.DEEP_DARK, roof, true, GlassClimate.HUSHED), 2000);
+        index.alone("old_pane_ignores_ocean", helper -> dawnGives(helper, Biomes.OCEAN, open, false, GlassClimate.CLEAR), 2000);
+        index.alone("old_pane_ignores_end", helper -> dawnGives(helper, Biomes.END_HIGHLANDS, open, false, GlassClimate.CLEAR), 2000);
+        index.alone("old_pane_ignores_deep_dark", helper -> dawnGives(helper, Biomes.DEEP_DARK, roof, false, GlassClimate.CLEAR), 2000);
+        index.alone("ocean_needs_open_sky", helper -> dawnGives(helper, Biomes.OCEAN, roof, true, GlassClimate.CLEAR), 2000);
+        index.alone("end_needs_open_sky", helper -> dawnGives(helper, Biomes.END_HIGHLANDS, roof, true, GlassClimate.CLEAR), 2000);
+        index.alone("new_pane_still_learns_wet", helper -> dawnGives(helper, Biomes.SWAMP, open, true, GlassClimate.WET), 2000);
+        index.alone("new_pane_learns_nothing_in_plains", helper -> dawnGives(helper, Biomes.PLAINS, open, true, GlassClimate.CLEAR), 2000);
     }
 
     private static void dawnGives(GameTestHelper helper, ResourceKey<Biome> biome, GlassClimate expected) {
@@ -109,6 +109,11 @@ final class CollectingTests {
         buildRoof(helper, roof);
         helper.setBlock(PANE, clear(placedSince04));
         helper.startSequence()
+                // Daylight and the roof's shadow are worked out on another thread, which the test server can outrun.
+                .thenWaitUntil(() -> {
+                    helper.assertTrue(helper.getLevel().canSeeSky(helper.absolutePos(PANE.above(12))), "Daylight never came");
+                    assertAnnounced(helper, expected);
+                })
                 .thenExecuteAfter(A_WHILE, () -> {
                     assertClimate(helper, GlassClimate.CLEAR);
                     assertAnnounced(helper, expected);
