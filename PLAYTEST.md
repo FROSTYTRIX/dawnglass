@@ -46,11 +46,17 @@ Any world with a frosted pane will do; creative is fine.
   across a real quit and reopen, and both climates collected on this seed's own terrain. No errors from the mod and no
   missing textures in the log. The scenes were set up with commands.
 
+- **Two real clients in one world:** the second player hung a frosted pane by sneaking and looking up. Both saw it flat,
+  both saw the pool freeze, and both saw a clear pane learn a swamp at dawn.
+- **Cost, measured on an Apple M5:** a pulse takes about 0.01 ms for a finished pane and 0.24 ms with 40 panes around one
+  cauldron. 200 panes would add about 0.03 ms to each 50 ms tick, or 0.5 ms if all were crowded like that.
+
 ## What nobody tested
 
 - **This run, by hand, in survival.** The timings are estimates. Every step works on its own, but no one has played them in
   a row.
-- **Two real players.** Only mock players on one server, so no lag and nothing about what a second screen shows.
+- **Two players far apart.** Two real clients shared one world on one machine, so no real lag. Breaking a pane was only tested
+  with mock players.
 - **The 0.2 steps by hand.** Sneaking to hang a pane was only done by a mock player, and tadpoles were set one tick short of
   growing up.
 - **How it feels:** whether 5 seconds is too slow, whether snow indoors gets annoying, whether the tooltips are enough.
@@ -58,4 +64,3 @@ Any world with a frosted pane will do; creative is fine.
 - **A dedicated server** with a remote client.
 - **Other mods:** modded biomes, dimensions and clocks, shaders, minimaps, recipe viewers.
 - **Months in one world.** The longest a pane has run is a few in-game minutes.
-- **Large builds.** The cost of dozens of panes was never measured.
