@@ -24,8 +24,8 @@ VERDIGRIS = [colour(c) for c in ('b4ead0', '86cfb0', '62b196', '4b937e', '3a7669
 # Letters: '.' is the bare sheet, 'a' the lightest mark, then darker. The number is how solid the glass is there.
 GLASS = {
     'clear': {'.': ('cfeaf2', 44), 'a': ('ffffff', 205), 'b': ('e6f7fb', 140), 'c': ('b4d8e4', 85)},
-    'cold': {'.': ('94baea', 135), 'a': ('ffffff', 248), 'b': ('e3f3ff', 238), 'c': ('c4e0fb', 222), 'd': ('a3c9f1', 195),
-             'e': ('7fa9df', 170)},
+    'cold': {'.': ('5c8ccd', 170), 'a': ('ffffff', 248), 'b': ('e3f3ff', 238), 'c': ('c4e0fb', 222), 'd': ('9cc3ef', 205),
+             'e': ('7aa6df', 190)},
     'wet': {'.': ('4c9a90', 118), 'a': ('ecfff6', 250), 'b': ('8fdcca', 235), 'c': ('62bcae', 225), 'd': ('3b8c86', 215),
             'e': ('27686c', 225), 'g': ('66ada2', 165)},
     'dry': {'a': ('fff0c2', 225), 'b': ('fadc97', 200), 'c': ('efc576', 180), 'd': ('dcaa5a', 190), 'e': ('b97e3d', 220),
@@ -182,7 +182,7 @@ def front(climate):
 
 def back(climate):
     im = sash(16, VERDIGRIS, False)
-    im.paste(sheet(climate, [row[::-1] for row in marks(MARKS, climate)], 0.72), (2, 2))
+    im.paste(sheet(climate, [row[::-1] for row in marks(MARKS, climate)], 0.85), (2, 2))
     return im
 
 

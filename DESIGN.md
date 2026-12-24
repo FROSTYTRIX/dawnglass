@@ -33,10 +33,13 @@ sky, it takes the climate of the biome at its position:
 A dawn is a change of day number on the dimension's clock, so sleeping counts, and so does a dawn that passed while the
 chunk was unloaded. If the clock was turned back, the pane starts again from the new time.
 
+Seeing the sky means full sky light: a clear glass roof is fine, a solid one is not. The Nether has no sky, so it gives
+nothing yet. A dawn spent under a roof is used up; the pane tries again at the next one.
+
 **Reach.** A cube five blocks deep, five wide and five tall in front of the pane, level with it at the centre. The climate
 flows from the block in front of the pane through anything that isn't a full block, one step at a time, nearest first.
 A full block is touched but not passed. Full means a full collision shape (`isCollisionShapeFullBlock`), and farmland and
-mud count as full too, so floors don't leak. Doors do. So walls hold a climate in, and a piston pushing a block across is
+mud count as full too, so those floors don't leak. Doors, soul sand and dirt paths do. So walls hold a climate in, and a piston pushing a block across is
 an off switch.
 
 **Pulse.** Every 100 ticks a pane changes one block: the first row below that applies anywhere in reach, on the nearest
