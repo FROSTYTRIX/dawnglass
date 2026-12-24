@@ -7,6 +7,6 @@ public final class Dawn {
     }
 
     public static boolean passed(long placedAt, long now) {
-        return false;
+        return Math.floorDiv(now, DAY) > Math.floorDiv(placedAt, DAY);
     }
 }

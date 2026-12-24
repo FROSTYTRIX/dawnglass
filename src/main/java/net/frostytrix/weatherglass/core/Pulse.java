@@ -7,6 +7,6 @@ public final class Pulse {
     }
 
     public static boolean due(long gameTime, long salt) {
-        return false;
+        return Math.floorMod(gameTime, PERIOD) == Math.floorMod(salt, PERIOD);
     }
 }
