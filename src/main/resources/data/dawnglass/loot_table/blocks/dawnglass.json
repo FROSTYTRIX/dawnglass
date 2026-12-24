@@ -1,0 +1,38 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "entries": [
+        {
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "dawnglass:dawnglass",
+                "state": {
+                  "climate": "clear"
+                }
+              },
+              "name": "dawnglass:dawnglass"
+            },
+            {
+              "type": "minecraft:item",
+              "modifier": {
+                "type": "minecraft:copy_state",
+                "block": "dawnglass:dawnglass",
+                "properties": [
+                  "climate"
+                ]
+              },
+              "name": "dawnglass:dawnglass"
+            }
+          ]
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "dawnglass:blocks/dawnglass"
+}

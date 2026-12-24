@@ -1,7 +1,0 @@
-{
-  "parent": "weatherglass:block/template_weatherglass",
-  "textures": {
-    "front": "weatherglass:block/weatherglass_cold",
-    "back": "weatherglass:block/weatherglass_cold_back"
-  }
-}
