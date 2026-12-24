@@ -26,7 +26,7 @@ touches one block, and you put it there.
 **Size:** medium.
 **Against:** a water bottle, a bucket or a pane already does every row but copper. Copper is the reason to build it.
 
-**Final: MERGED** into `copper_and_concrete.md`, vote B. The bell stays, for copper on the spot and for stacks in a chest or barrel.
+**Final: MERGED** into `copper_and_concrete.md`. The bell itself is gone: one salted pane does its job on finished walls and roofs.
 
 ## 2. Casement
 
