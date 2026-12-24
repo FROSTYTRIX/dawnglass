@@ -29,7 +29,7 @@ Owner is who fixes the mod if the attack succeeds, by file. A test that is wrong
 ## 0.2: skylights, signal, frogs
 
 Sixteen new tests. In the first 0.2 run, without `FrogTests`, fifteen held. The other failed through its own fault (see below)
-and hasn't been run since it was fixed.
+and was fixed. Since then the full suite, frogs included, has passed three times in a row: 111 of 111.
 
 | Test (`break_`) | Attack | Expected | Result | Owner to fix |
 |---|---|---|---|---|
@@ -47,7 +47,7 @@ and hasn't been run since it was fixed.
 | `flat_pane_keeps_rain_out` | Height where rain lands, under a flat pane | The pane, not the floor | held (0.2, run 1) | purist (block tag) |
 | `frog_full_mob_cap` | A tadpole grows up among 40 pigs | Warm frog | held (0.2, run 1) | gremlin |
 | `frog_keeps_name_and_leash` | A named, leashed tadpole grows up | Warm frog, same name, same leash | held (0.2, run 1) | gremlin |
-| `frog_beside_unloaded_chunk` | The frog lookup for a block right beside an unloaded chunk | Finds the pane, loads nothing | not run since the fix; run 1 failed on the test's own setup | skeptic (test) |
+| `frog_beside_unloaded_chunk` | The frog lookup for a block right beside an unloaded chunk | Finds the pane, loads nothing | held after the fix; run 1 failed on the test's own setup (see below) | gremlin |
 | `two_frogs_one_tick` | Two tadpoles grow up back to back, by a cold and a dry pane | One cold frog, one warm | held (0.2, run 1) | gremlin |
 
 Found by reading the 26.3 sources, before the code was written:
@@ -58,7 +58,8 @@ Found by reading the 26.3 sources, before the code was written:
   `blocks_motion_no_leaves`.
 - **A clear pane could keep a signal** for good, since it never pulses. Fixed: clear always reads 0.
 - **Particles of a flat pane** would have crashed the client: `getClockWise` throws for `down`. Fixed in `animateTick`. No game
-  test covers it, since they run on a server. Look at a filled flat pane in the running game.
+  test covers it, since they run on a server. Checked in the client instead: filled flat panes of all three climates showed
+  their particles for roughly 20 seconds (about 400 ticks) without a crash.
 
 What these tests don't show:
 
@@ -68,8 +69,8 @@ What these tests don't show:
 - The unloaded-chunk test calls the lookup, not a real tadpole: tadpoles only tick where the neighbouring chunks are loaded.
 
 Why `frog_beside_unloaded_chunk` failed: it put water on the chunk's last column. Changing a block updates its neighbours, and
-reading the neighbour across the border loads that chunk. The test's guard caught this before the lookup ran, so the run says
-nothing about the mod. The test now sets nothing on that column and only asks about it.
+reading the neighbour across the border loads that chunk. The test's guard caught this before the lookup ran, so that run said
+nothing about the mod. The test now sets nothing on that column and only asks about it. It has held since.
 
 ## What the tests can and can't show
 
