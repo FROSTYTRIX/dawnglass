@@ -8,70 +8,74 @@ comparator says when. If the slot is empty, the climates flow on into the room a
 
 ## 1. Weathering (wet + dry)
 
-**Job:** getting sand and gravel for concrete, glass and TNT, and aged copper for building.
+**Job:** getting sand and gravel for concrete, glass and TNT.
 **Today:** you dig up deserts and river beds. Nothing in survival makes sand from another block; the only sellers are
-wandering traders. Copper ages by random ticks, with a 5.7% roll and then a second one that fails more often next to fresh
-copper, so a roof takes many game days.
+wandering traders.
 
-| Wet and dry panes pressed on | Becomes |
-|---|---|
-| cobblestone | gravel |
-| gravel | sand |
-| copper that can still age, if it is a full block | its next stage |
-| waxed copper, anything else | nothing |
-
-**You see:** cobblestone crumble to gravel, then sand, with the block's own break particles. A copper block turns green in steps.
-**Month three:** a cobblestone generator, two pistons and two panes give about 720 sand an hour with nobody digging. Stop
-copper at the exact stage you want, then cut it into stairs and slabs.
-**Finding out:** misted tooltip: "Pressed on a block with a sunbaked pane: weathers stone and copper".
-**Vanilla:** `WeatheringCopper.getNext` gives the next stage, through NeoForge's data map, so other mods' copper works too.
+**Round 2:** the copper row moved to `copper_and_concrete.md`. This idea is only stone now.
+**You see:** cobblestone crumble to gravel, then sand, with the block's own break particles.
+**Month three:** a cobblestone generator, pistons and two panes give about 720 sand an hour with nobody digging. The
+pistons push the sand off a ledge onto a torch, where it breaks into items over a hopper.
+**Finding out:** misted tooltip: "Pressed on cobblestone with a sunbaked pane: gravel, then sand".
 **Old bases:** changes only where a wet and a dry pane already press the same one of these blocks, where they do nothing today.
 **Cost:** `ClimateEffects`, one text, `EffectTests`. The pressed check is shared with 2 and 3. Medium.
 **Against:** endless sand takes away a reason to go to the desert. But the player has to go there, and to a swamp, to get it.
 
+**Skeptic's attack:** the trip already hands you sand, and with a very good shovel 720 sand is about a minute of digging.
+**Answer:** true for one hour's sand, so this doesn't win on speed. It wins because it never runs out and you aren't there: ten hours of
+play leave 7,200 sand in chests, without the flights, the full shulker boxes and the hole in the desert. Coral was a one-time
+wish; sand and gravel go into every block of concrete, for as long as you build. Gravel isn't what those trips give, either.
+
+Final: SHRUNK
+
+| Wet and dry panes pressed on the same block | Becomes |
+|---|---|
+| cobblestone | gravel |
+| gravel | sand |
+| anything else | nothing |
+
 ## 2. Deep Ice (cold + dry)
 
-**Job:** ice roads for boats, the fastest way to travel far on the ground, and blue ice for building.
-**Today:** one blue ice is 9 packed ice, or 81 ice. A road of 64 blocks takes 5,184 ice, mined with silk touch, or a trip to
-strip an iceberg.
+Now in `blue_ice.md`, merged with engineer's Ice in the case, at a new price: 9 ice for one blue ice, not one for one.
 
-| Cold and dry panes pressed on | Becomes |
-|---|---|
-| ice | packed ice |
-| packed ice | blue ice |
-
-**You see:** ice go cloudy, then deep blue.
-**Month three:** a frosted pane freezes a pool, pistons push the ice along, and the pair turns it blue: one every 5 seconds. A
-frosted pane becomes the start of a transport network, and packed ice doesn't melt under lamps as ice does.
-**Finding out:** frosted tooltip: "Pressed on ice with a sunbaked pane: packed ice, then blue".
-**The old objection:** Dry Cold (0.3) was withdrawn because it stopped snow in existing bases, and because its result was
-something *not* happening. This one leaves the snow and ice rows alone and makes a block you can hold.
-**Old bases:** changes only if a cold and a dry pane already press the same ice block. An ice farm with one climate is untouched.
-**Cost:** `ClimateEffects`, one text, `EffectTests`. Small once 1 exists.
-**Against:** one ice for one blue ice is 81 times cheaper than crafting it. Time and two trips are the price instead.
+Final: MERGED into `blue_ice.md`
 
 ## 3. Weathered Spawners
 
 **Job:** getting something better out of the skeleton or zombie dungeon near the base.
-**Today:** a dungeon gives skeletons, zombies or spiders and never changes in survival. Slowness arrows come from strays, poison
-from bogged, weakness from parched, each hunted in its own biome. Tridents come only from drowned.
+**Today:** powder snow turns a dungeon's skeletons into strays and water turns its zombies into drowned, one mob at a time, inside the
+farm. Bogged and parched can't be made: they are hunted in their biomes. Tridents come only from drowned that spawned as such.
 
-| One pane pressed on a spawner of | cold | wet | dry |
-|---|---|---|---|
-| skeleton, stray, bogged or parched | stray | bogged | parched |
-| zombie, husk or drowned | nothing | drowned | husk |
-| anything else, and trial spawners | nothing | nothing | nothing |
+| One pane pressed on a spawner of | cold | wet | dry | clear |
+|---|---|---|---|---|
+| skeleton, stray, bogged or parched | stray | bogged | parched | skeleton |
+| zombie, husk or drowned | nothing | drowned | husk | zombie |
+| anything else, and trial spawners | nothing | nothing | nothing | nothing |
 
 **You see:** the little mob spinning in the cage change its clothes. That is the whole explanation.
 **Month three:** the old bone farm also gives arrows of slowness, poison or weakness, and you switch by hanging another pane.
 **Finding out:** try it, or read "Pressed on a spawner: changes its skeletons" (or zombies) in the tooltip.
 **Vanilla:** a spawn egg already changes a spawner through `setEntityId`. Changing the spawner rather than each mob also keeps its
 limit on nearby mobs right, because that limit counts the exact kind.
-**Old bases:** only a pane already facing straight into a spawner changes it, and such a pane does nothing today. The change
-stays when the pane goes, and nothing turns a stray spawner back into plain skeletons: the tooltip must say so.
+**Old bases:** only panes hung from 0.4 on do this (`placed_since_0_4`, in `dark_rooms.md`), so an old pane facing a spawner changes nothing. The
+change stays when the pane goes, and a clear pane undoes it.
 **Cost:** `ClimateEffects`, texts, `EffectTests`. No new mob and no events. Medium.
 **Against:** a drowned spawner is a slow trident farm: about 6% of them carry one. If that is too much, drop the drowned cell. Husks
 and parched also don't burn in daylight, so a farm that kills with sunlight stops working if you do this to it.
+
+**Defence:** the trident is the one strong result. A spawner run flat out makes at most about 580 mobs an hour; 6% carry a trident and
+8.5% of those drop it, so about three worn ones an hour with a player there killing. The cell can go without hurting the rest.
+
+**Explorer's attack, accepted:** it was permanent, on a block a survival player can't replace. Now a clear pane pressed on the spawner
+gives the plain mob back, so every try is free. The clear pane's comparator stays at 0, as today.
+
+Final: KEPT, now with a way back
+
+| One pane, hung from 0.4 on, pressed on a spawner of | cold | wet | dry | clear |
+|---|---|---|---|---|
+| skeleton, stray, bogged or parched | stray | bogged | parched | skeleton |
+| zombie, husk or drowned | nothing | drowned | husk | zombie |
+| anything else, and trial spawners | nothing | nothing | nothing | nothing |
 
 ## 4. Firebreak (wet)
 
@@ -80,7 +84,7 @@ and parched also don't burn in daylight, so a farm that kills with sunlight stop
 
 | Where a wet pane reaches | Result |
 |---|---|
-| fire that rain could put out | out within 20 ticks |
+| fire that rain could put out, also on the far side of a block it reaches | out within 20 ticks |
 | a burning player | put out within 20 ticks |
 | fire on netherrack or magma, soul fire, campfires, candles, lava | keeps burning |
 | fire where the fire spread rule is off, burning mobs and animals | keeps burning |
@@ -95,6 +99,17 @@ farm that cooks or burns them changes.
 **Cost:** a check every 20 ticks for wet panes in `DawnglassBlockEntity` and `ClimateEffects`, a text, tests. Free like watering
 farmland: it never sets the comparator. Small to medium.
 **Against:** five blocks is one room, so a big house needs several. It is insurance, so many players will never see it work.
+
+**Purist's attack, accepted:** lightning and ghasts light the outside, and a pane stops at the wall. So it now also puts out fire touching
+any block it reaches. That covers the outside of a wall or roof one block thick, not two.
+
+Final: KEPT, with purist's fix
+
+| Where a wet pane reaches, every 20 ticks | Result |
+|---|---|
+| fire in its reach, or touching a block it reaches, that rain could put out, where fire spread is on | out |
+| a burning player | put out |
+| any other fire, flame or lava, and burning mobs or animals | unchanged |
 
 ## 5. Born under Glass (villagers)
 
@@ -114,9 +129,34 @@ by boat for thousands of blocks, or breed them in that biome.
 pane is. The fisherman's last trade also asks for a different boat for each look.
 **Finding out:** the baby is visibly different. Frosted, misted and sunbaked tooltips: "Villagers born in front of it dress for it".
 **Vanilla:** `Villager.getBreedOffspring` picks the look from the biome; the level 2 cartographer trades check it. Breeding villagers
-fire no baby event, so this sets the look as the baby joins the level, the way frogs do. Whether a newborn can be told
-apart safely from a loaded or spawned one there must be proven first.
-**Old bases:** adult villagers and their trades never change. In a breeder that already stands in front of a pane, new babies
-get that pane's look instead of a random one. This is the one idea here that touches something old bases do.
+fire no baby event, so this sets the look as the baby joins the level, the way frogs do.
+**Old bases:** only panes hung from 0.4 on do this, using the mark in explorer's `dark_rooms.md` (`placed_since_0_4`). A breeder already in front of
+a pane stays as it is until the player hangs that pane again. An old clear pane that learns a climate in 0.4 still counts as old.
 **Cost:** one event class like `FrogGlass`, texts, tests like `FrogTests`. Small to medium.
 **Against:** a cartographer picks two trades out of the ones it is allowed, so you may need to breed or reroll a few.
+
+**Telling a newborn from the rest.** `VillagerMakeLove.breed` sets the parent's age to 6000 and the baby's to -24000, puts the baby at the
+parent's exact position, then adds it. NeoForge's `EntityJoinLevelEvent` fires during that call, before anything ticks. A villager is
+newborn when, on the server, all three hold:
+
+1. `loadedFromDisk()` is false. `PersistentEntitySectionManager` passes true for entities loaded with a chunk.
+2. Its age is exactly -24000. A baby that has aged at all fails this.
+3. An adult villager of age 6000 stands at exactly the same position.
+
+| Also joins the level | Stopped by |
+|---|---|
+| a villager loaded with its chunk | 1 |
+| a baby through a portal, even one kept young with a golden dandelion | 3 |
+| a cured zombie baby, a spawn egg, `/summon` | 3 |
+
+What could still slip through is a baby placed by a command or egg on a parent's exact position in the very tick it bred.
+This is read from the sources, not tested. The tests must cover a birth, a reload, a cure and a spawn egg.
+
+Final: SHRUNK to panes hung from 0.4 on
+
+| Panes hung from 0.4 on that reach the parent | Baby's look |
+|---|---|
+| cold only | snow |
+| wet only | swamp |
+| dry only | desert |
+| two climates, clear, or none | as in vanilla |

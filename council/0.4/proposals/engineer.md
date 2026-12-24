@@ -1,5 +1,8 @@
 # Engineer, 0.4: panes that hoppers can feed
 
+**After round 2, nothing in this file is up for a vote on its own.** Ideas 1 and 3 went into
+`copper_and_concrete.md` (vote B), idea 2 into `blue_ice.md`, idea 5 into `stillness.md`. Idea 4 is withdrawn. Round 1 follows as written.
+
 A pane works on blocks where they stand. Nothing in a hopper line can use it. Four of these five give a pane a way into
 hopper lines; the fifth stops blocks changing. Ideas 2, 3 and 4 need idea 1, but each gets its own vote.
 All five are opt-in: a new block, or honeycomb on a pane, which does nothing today. No old base changes.
@@ -30,6 +33,23 @@ Vanilla claims were read in the 26.3 sources (`net/minecraft/...`); times are co
 a client renderer, model, texture, recipe (`TransmuteRecipe` keeps the pane's climate), loot, `CaseTests`. **Size:** large.
 **Against:** it's a machine. A pane pours a place into a room; a case is close to a furnace that runs on glass.
 
+**Round 2:** not worth a large block. Placed blocks belong to the bell, sand and ice to the pressed panes, and one item every 5
+seconds takes 5 minutes 20 for a stack. What is left is the bulk job, and vanilla containers already have the slots, the
+screen and the hoppers. So the bell does it, one stack at a time:
+
+| Bell standing on a chest or barrel | Each pulse |
+|---|---|
+| misted | the first stack inside it can work on (concrete powder, unwaxed copper, dirt to mud) takes one step |
+| sunbaked | the same, for mud, wet sponges, and kelp to dried kelp |
+| frosted, clear, or a container whose loot isn't rolled yet | nothing |
+
+A barrel of 27 stacks of powder is concrete in 2 min 15 s. **Weakness:** it works in batches. A hopper under the barrel also
+takes items that aren't done, so a non-stop line isn't possible without a clock.
+
+Purist took the row, without kelp and with the least aged copper first.
+
+Final: MERGED into `copper_and_concrete.md`, vote B (the bell). There is no case any more. The final table is there.
+
 ## 2. Ice in the case (needs 1)
 
 **Job:** blue ice for boat roads and item streams. One blue ice is 81 ice (two 3x3 recipes, `VanillaRecipeProvider:289, 1387`),
@@ -49,6 +69,8 @@ trader, at 6 emeralds a block. It's hours of mining by hand.
 **Against:** it makes a tedious thing plentiful, and silk touch trips to frozen oceans lose their point. Returning buckets
 needs a sorted hopper line, which is the player's problem to build.
 
+Final: MERGED into gremlin's `blue_ice.md`. No row of mine is left: two pressed panes make packed ice without buckets.
+
 ## 3. Aged copper (needs 1)
 
 **Job:** green roofs. A copper block tries to age about every 20 minutes loaded, then rolls against its neighbours: any
@@ -65,6 +87,8 @@ patches over many days, and builders spread copper over fields to beat the rule.
 
 **The player sees:** the block turning greener. **Files:** one lookup, tests. **Size:** small after 1.
 **Against:** it doesn't help copper that is already built, and waiting for copper is part of its charm for some players.
+
+Final: MERGED into `copper_and_concrete.md`, vote B: the bell ages copper on the spot or by the stack.
 
 ## 4. Case on a cauldron (needs 1)
 
@@ -84,6 +108,8 @@ patches over many days, and builders spread copper over fields to beat the rule.
 **The player sees:** the cauldron above empties and the bucket behind the glass fills.
 **Files:** one check above the case, tests. **Size:** small after 1.
 **Against:** it's plumbing. Any case does it, so the place the glass remembers plays no part.
+
+Final: WITHDRAWN. It needed the case, and the remembered place played no part in it.
 
 ## 5. Stillness: honeycomb on a pane
 
@@ -105,6 +131,8 @@ and I know of none for saplings or ice in bright light.
 **Files:** `waxed` state (default false, so old panes load unchanged), one mixin where `ServerLevel` calls `randomTick`
 (`ServerLevel:553`), an index of waxed panes so each tick stays cheap, texture, tooltip, `StillTests`. **Size:** medium.
 **Against:** the mod's first mixin, on a hot path. If the index is ever stale, a farm stops and nobody knows why.
+
+Final: MERGED into `stillness.md`, with the End as its place instead of honeycomb. Final table there.
 
 ## Looked at and dropped
 

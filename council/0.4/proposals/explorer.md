@@ -2,8 +2,8 @@
 
 Four new climates and one help for finding them. Each new climate has a home that gives nothing in 0.3.
 
-**Shared rule, so no old base changes.** A pane placed from 0.4 on saves a mark. Only marked panes can learn the new
-climates or show Morning Wind; clear panes already used as windows keep the 0.3 table. A saved-data test covers it.
+**Shared rule, so no old base changes.** Only panes placed from 0.4 on can learn the new climates or show Morning Wind. The
+exact rule is in `dark_rooms.md`.
 Unless said otherwise, a new climate uses the usual 5x5x5 reach, comparator signal, signs, tooltip and flat hanging.
 
 ## 1. Morning Wind: a clear pane that points the way
@@ -28,6 +28,29 @@ client with the block entity. Dust ignores the speed it is given, so it is drawn
 **Against:** cartographers already do part of this, and finding the place is the adventure. Answer: it needs no village, and it
 gives a direction, never a distance, and still costs a night in each camp. A 64-block step can also miss a tiny biome.
 
+**Skeptic's attack:** the wind undoes First Signs. The same flakes would mean "wait here" on one pane and "leave" on the next,
+and drips can't blow sideways at all. **Answer:** true on both counts, so the wind no longer uses climate particles. It is
+always pale mist (vanilla's `CLOUD`, which keeps the sideways speed it is given and drifts 2 to 4 blocks). So the pair is easy to
+tell apart: something lands on the glass, stay; mist leaves the glass, follow it. It no longer says which climate lies there.
+
+**Engineer's attack:** the search never stops early, runs again every morning for an answer that never changes, and clear windows
+would stream for ever. **Answer:** all taken. One nearest place means the search ends at its first match; the pane saves the
+result; and the mist blows for one morning only.
+
+| Final rule: a clear pane with `placed_since_0_4`, under open sky, at the first dawn after it was placed | Until the next dawn |
+|---|---|
+| it learns nothing, and a place with a 0.3 climate lies within 2048 blocks | now and then, mist drifts off the glass towards the nearest one |
+| none in range, the pane learned, or it stands where it could learn | no mist |
+| every later day | no mist. Break it and place it again to ask again |
+
+- The search reads biomes in rings, 64 blocks apart, and stops at the first match: 4225 points at the very worst, once per
+  placed pane. A server-wide limit of 64 points a tick, shared by all panes, spreads that over about 3 seconds.
+- The pane saves the direction, so a reload in the middle of the morning doesn't search again.
+
+Tooltip: "If mist drifts off it, follow the mist to a better place".
+
+Final: SHRUNK (one direction, one neutral particle, one morning).
+
 ## 2. Kiln glass: the Nether
 
 **Job:** building. A stone wall means smelting stacks of cobblestone: fuel, furnaces, hauling, then placing it all.
@@ -47,6 +70,8 @@ netherrack don't count: their results are items. It reads the recipes, so other 
 **Costs:** `ClimateEffects`, learning rule, one climate and its texture, tests. **Size:** medium.
 **Against:** free smelting, and it bakes the floor and walls you forgot were in reach. Answer: only building blocks, never
 ore, charcoal or food; the frosted pane already asks you to mind what it faces; full blocks stop the flow.
+
+Final: MERGED into `nether.md` (skeptic).
 
 ## 3. Hush glass: the deep dark
 
@@ -69,6 +94,8 @@ already use. No mixin.
 **Against:** torches are cheap and one pane covers only 5x5x5. Answer: it isn't for caves, it is for rooms whose look torches
 spoil. Cave glass fell because it sped up a farm vanilla already runs; vanilla has no version of this one.
 
+Final: MERGED into `dark_rooms.md` (explorer).
+
 ## 4. Tide glass: the oceans
 
 **Job:** building underwater. Today: potions that run out, doors and air pockets, or a conduit, which needs a heart of the sea
@@ -88,6 +115,23 @@ work, move it on. Thirteen seconds is enough to swim to the next pane, so a few 
 **Costs:** `world/TideGlass.java`, learning rule, one climate and its texture, tests. **Size:** small to medium.
 **Against:** it makes the first conduit less special, and it acts on players, which 0.1 cut. Answer: a conduit reaches at
 least 32 blocks and, at full size, kills monsters; this covers one work site. 0.1 cut it for size, not on principle.
+
+**Gremlin's attack:** a 5x5x5 box is too small for building underwater; a potion wins on small jobs and a conduit on big ones.
+**Answer:** true, so the range changes. Hush already set the principle: what changes blocks is poured out of the copper side, what
+acts on creatures works 16 blocks all around. One pane then covers a 15-block dome, and four cover a 58 by 58 monument, one
+layer 33 blocks high, with no moving and no bottles. A conduit still reaches 32 to 96 blocks and kills monsters at full size.
+Over 16 blocks, "water or rain" would mean free fast digging on land in every shower, so it now asks for eyes under water.
+
+| Final rule: salted glass, the ocean's one climate | Gets |
+|---|---|
+| a player whose eyes are under water, within 16 blocks in any direction, through walls | Conduit Power for 13 seconds, renewed on each pulse |
+| a player on land, in rain or wading; mobs | nothing |
+
+Comparator: this row never sets it. The same glass also sets concrete powder in its usual reach; that rule is in
+`copper_and_concrete.md`, and each row has its own vote. If only this one passes, the glass is still worth its trip.
+Tooltip: "Breathe and see under water within 16 blocks".
+
+Final: MERGED into the ocean's one climate, as a row with its own vote. The rule table above is final.
 
 ## 5. Still glass: the End
 
@@ -109,6 +153,8 @@ that each pane refreshes on its pulse. The set must be cheap, because every rand
 **Costs:** `world/StillGlass.java`, a first mixin, learning rule, one climate and its texture, tests. **Size:** large.
 **Against:** a first mixin on a hot path, and a farm in its reach silently stops. Answer: it's a pane you fetched from the End
 for exactly that, its motes mark the reach, and moving it starts everything again.
+
+Final: MERGED into `stillness.md` (engineer).
 
 ## My order
 
