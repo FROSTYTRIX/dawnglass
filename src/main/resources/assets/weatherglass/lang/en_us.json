@@ -1,0 +1,7 @@
+{
+  "block.weatherglass.weatherglass": "Weatherglass",
+  "block.weatherglass.weatherglass.cold": "Frosted Weatherglass",
+  "block.weatherglass.weatherglass.wet": "Misted Weatherglass",
+  "block.weatherglass.weatherglass.dry": "Sunbaked Weatherglass",
+  "block.weatherglass.weatherglass.clear.hint": "Leave it under open sky until morning"
+}

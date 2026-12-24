@@ -1,0 +1,108 @@
+# Weatherglass 0.1
+
+Leave a glass pane somewhere overnight, and it brings that place's climate home.
+
+NeoForge 26.3.0.119, Minecraft 26.3, Java 25. Mod id `weatherglass`, package `net.frostytrix.weatherglass`.
+
+## The loop
+
+1. **Craft** a clear weatherglass: copper ingot, glass pane, copper ingot in a column.
+2. **Travel**, and stand it under open sky in a place with a strong climate.
+3. **Wait for dawn** (or sleep). The glass chimes and takes the climate: frosted, misted or sunbaked.
+4. **Bring it home.** It breaks quickly, always drops, and keeps its climate for good.
+5. **Set it in a wall.** The climate pours out of its front and works on the blocks there.
+6. **Make two climates overlap**, and a cauldron does something neither pane can do alone. Go and find the other one.
+
+No GUI, no fuel, no wear, no chance.
+
+## Rules
+
+**Block.** A thin upright pane, two pixels thick, facing one of four ways. The front faces the player who places it.
+Pistons can't move it. State: `facing`, `climate` (`clear`, `cold`, `wet`, `dry`).
+
+**Taking a climate.** Only a clear pane learns, and it learns once. At the first dawn after it was placed, if it sees the
+sky, it takes the climate of the biome at its position:
+
+| Climate | Condition, checked in this order | Vanilla biomes |
+|---|---|---|
+| cold | it snows at that exact height | snowy biomes, high peaks |
+| wet | it rains, and downfall is 0.85 or more | swamp, mangrove, jungle, bamboo jungle, mushroom fields |
+| dry | it never rains or snows, and temperature is 1.0 or more | desert, savanna, badlands |
+| clear | anything else: no change, tried again next dawn | plains, forest, taiga, ocean |
+
+A dawn is a change of day number on the dimension's clock, so sleeping counts, and so does a dawn that passed while the
+chunk was unloaded. If the clock was turned back, the pane starts again from the new time.
+
+**Reach.** A cube five blocks deep, five wide and five tall in front of the pane, level with it at the centre. The climate
+flows from the block in front of the pane through anything that isn't a full block, one step at a time, nearest first.
+A full block is touched but not passed. So walls hold a climate in, and a piston pushing a block across is an off switch.
+
+**Pulse.** Every 100 ticks a pane changes at most one block: the nearest one it can. More panes work faster.
+
+| Climate | Block it touches | Becomes |
+|---|---|---|
+| cold | still water with air above, block light under 10 | ice |
+| cold | air above a surface that holds snow, block light under 10 | one layer of snow |
+| wet | farmland with moisture 3 or less | farmland with moisture 7 |
+| wet | concrete powder | concrete |
+| wet | empty cauldron, or water cauldron that isn't full | one more level of water |
+| dry | wet sponge | sponge |
+| dry | mud | clay |
+| cold and wet both reach it | empty cauldron, or powder snow cauldron that isn't full | one more level of powder snow |
+
+In a cauldron the mixture wins: while a cold pane also reaches it, a wet pane never adds water. Either of the two panes
+can do the mixed step. Every result is something vanilla already does somewhere in the world.
+
+**Feel.** Each climate has its own tint and a few vanilla particles drifting from the front. Item names say the climate;
+the clear pane's tooltip says to leave it under open sky until morning.
+
+## Cut from 0.1
+
+Ice glass feeding hoppers (ice drops nothing without silk touch, so the pitch's claim was false) · more climates (Nether,
+End, ocean, thunder) · dry mixtures · wiping or re-teaching a pane · panes lying flat · panes joining like vanilla glass ·
+waterlogging · redstone control (blocking the flow does it) · effects on mobs, crops' growth speed, copper or fire ·
+config · advancements beyond the recipe unlock · custom sounds and particles.
+
+## Files and owners
+
+Exactly one owner each. Need a change in someone else's file? Ask its owner.
+
+| Owner | Files (under `src/main/java/net/frostytrix/weatherglass/` unless a path is given) |
+|---|---|
+| lead | all Gradle files, `src/main/templates`, `Weatherglass.java`, `ModContent.java`, `lang/en_us.json`, `src/gametest/.../gametest/TestIndex.java`, `src/gametest/resources`, every `.md` at the root |
+| engineer | `core/*`, `src/test/java/**` |
+| explorer | `block/WeatherglassBlock.java`, `block/WeatherglassBlockEntity.java`, `block/GlassClimate.java`, `block/WeatherglassItem.java`, `src/gametest/.../gametest/CollectingTests.java` |
+| gremlin | `world/*`, `src/gametest/.../gametest/EffectTests.java` |
+| purist | `tools/draw_textures.py`, everything in `src/main/resources` except lang, `src/gametest/.../gametest/ItemTests.java` |
+| skeptic | `src/gametest/.../gametest/BreakItTests.java`, `council/BREAKAGE.md` |
+
+## Contracts between files
+
+`core` is plain Java with no Minecraft imports.
+
+```java
+enum Climate { CLEAR, COLD, WET, DRY;
+    static Climate of(boolean snowsHere, boolean hasPrecipitation, float temperature, float downfall) }
+final class Dawn { static final long DAY = 24000; static boolean passed(long placedAt, long now) }
+record Cell(int x, int y, int z) {}
+enum Side { NORTH, SOUTH, WEST, EAST }                       // same offsets as Minecraft's Direction
+final class Reach { static final int SIZE = 5;
+    static List<Cell> of(Cell pane, Side front, Predicate<Cell> isFullBlock) }   // nearest first, fixed order
+final class Pulse { static final int PERIOD = 100; static boolean due(long gameTime, long salt) }
+```
+```java
+// block (explorer)
+enum GlassClimate implements StringRepresentable { CLEAR, COLD, WET, DRY; Climate core(); static GlassClimate of(Climate c) }
+class WeatherglassBlock { static final EnumProperty<Direction> FACING; static final EnumProperty<GlassClimate> CLIMATE; }
+// world (gremlin)
+final class ClimateEffects { static boolean pulse(ServerLevel level, BlockPos pane, Direction front, Climate climate) }
+// lead
+final class ModContent { DeferredBlock<WeatherglassBlock> WEATHERGLASS; DeferredItem<WeatherglassItem> WEATHERGLASS_ITEM;
+    Supplier<BlockEntityType<WeatherglassBlockEntity>> WEATHERGLASS_ENTITY; }
+// gametest: each class has  static void addTo(TestIndex index)  and calls
+//   index.test(name, function, maxTicks)    runs beside others, must not touch the clock
+//   index.alone(name, function, maxTicks)   own batch, may call helper.setTime
+```
+
+The climate travels on the item as vanilla's `minecraft:block_state` component. A clear pane must drop **without** that
+component, or used and new clear panes won't stack.
