@@ -1,5 +1,6 @@
 package net.frostytrix.dawnglass.block;
 
+import java.util.List;
 import java.util.function.Consumer;
 
 import net.frostytrix.dawnglass.ModContent;
@@ -55,56 +56,39 @@ public class DawnglassItem extends BlockItem {
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines,
             TooltipFlag flag) {
         GlassClimate climate = climateOf(stack);
-        String name = climate.getSerializedName();
-        lines.accept(line(name + ".hint"));
         boolean casement = getBlock() instanceof CasementBlock;
+        lines.accept(line(climate.getSerializedName() + ".hint"));
         if (casement) {
             lines.accept(gray(getDescriptionId() + ".opens"));
         }
-        if (climate == GlassClimate.CLEAR) {
-            lines.accept(line("clear.signs"));
-            lines.accept(line("clear.several"));
-        } else if (climate != GlassClimate.HUSHED) {
-            lines.accept(line("reach"));
-        }
-
         if (!flag.hasShiftDown()) {
             lines.accept(line("shift"));
             return;
         }
-        lines.accept(line(name + ".more"));
-        if (climate == GlassClimate.COLD || climate == GlassClimate.WET || climate == GlassClimate.DRY) {
-            lines.accept(line(name + ".pressed"));
-            if (climate != GlassClimate.WET) {
-                lines.accept(line(name + ".frogs"));
-            }
-            lines.accept(line(name + ".spawner"));
+        for (String key : more(climate)) {
+            lines.accept(line(key));
         }
+        // How to place and trim is only on the clear pane, which everyone holds first.
         if (climate == GlassClimate.CLEAR) {
-            lines.accept(line(name + ".spawner"));
-            lines.accept(line("clear.wind"));
+            lines.accept(line("ceiling"));
             if (!casement) {
+                lines.accept(line("floor"));
                 lines.accept(line("trim"));
             }
-            return;
         }
-        if (climate != GlassClimate.HUSHED) {
-            lines.accept(line("flat"));
-        }
-        if (!casement) {
-            if (climate != GlassClimate.HUSHED) {
-                lines.accept(line("floor"));
-            }
-            lines.accept(line("trim"));
-        }
-        // Hushed and stilled panes change nothing, so they give no signal, and more of them do no more.
-        if (climate != GlassClimate.HUSHED && climate != GlassClimate.STILLED) {
-            lines.accept(line("signal"));
-            // Not said of kilned panes: several bake faster, but a furnace gains nothing.
-            if (climate != GlassClimate.KILNED) {
-                lines.accept(line("side_by_side"));
-            }
-        }
+    }
+
+    private static List<String> more(GlassClimate climate) {
+        return switch (climate) {
+            case CLEAR -> List.of("clear.places", "clear.signs", "clear.wind", "clear.spawner");
+            case COLD -> List.of("reach", "cold.light", "cold.mix", "cold.pressed", "cold.frogs", "cold.spawner");
+            case WET -> List.of("reach", "wet.mix", "wet.pressed", "wet.spawner");
+            case DRY -> List.of("reach", "dry.mix", "dry.pressed", "dry.frogs", "dry.spawner");
+            case KILNED -> List.of("kilned.touch", "kilned.blocks", "reach");
+            case SALTED -> List.of("reach", "salted.wax", "salted.breathe");
+            case HUSHED -> List.of("hushed.except");
+            case STILLED -> List.of("reach");
+        };
     }
 
     private static Component line(String key) {

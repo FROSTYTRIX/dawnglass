@@ -185,9 +185,10 @@ server. Until the next dawn, pale mist drifts off the glass that way. Saved with
 the world generator from the top of the world, judges snow at sea level, skips places outside the world border, and never loads a
 chunk. An open casement keeps its first dawn for when it is closed.
 
-**Floor glass.** `facing` gains `up`. Sneak and use an upright pane with both hands empty: it lies down, copper side up, in the top
-two pixels of its block. Again, and it stands up facing you. Whoever stands there is lifted, and if someone wouldn't fit under
-the ceiling the pane doesn't turn. Nothing spawns on it, as on vanilla's glass. Reach is the same cube, upwards.
+**Floor glass.** `facing` gains `up`. Sneak and use an upright pane with both hands empty: it lies down, copper side up, in the bottom
+two pixels of its block, flat on the floor (since 0.4.1; the top before). Again, and it stands up facing you. Whoever stands there is lifted onto it, and if someone wouldn't fit under
+the ceiling the pane doesn't turn. Standing it back up moves nobody, like a door closing on someone: they can walk out. Mobs walk
+over it like a closed trapdoor, even over a hole. Nothing spawns on it, as on vanilla's glass. Reach is the same cube, upwards.
 
 **Casement.** A pane (keeps its climate) and a copper trapdoor. Placed like a pane, upright or hung flat, never on the floor. Hung flat, it opens
 against the wall it was placed on, or else against the side you look towards, like a trapdoor; `hinge` saves that side, and an
@@ -205,7 +206,8 @@ there does so at its next update.
 
 **Rinse.** One filled pane alone in the crafting grid gives a clear one.
 
-**Tooltips.** Short by default, plus "Hold Shift for more". Holding Shift shows the extra uses. All texts are in `en_us.json`.
+**Tooltips.** One plain line saying what the pane does, plus "Hold Shift for more". Shift shows the rest, a fact a line. How to place and trim is
+only on the clear pane, which everyone holds first. All texts are in `en_us.json`.
 
 **Limits.** Hushed glass doesn't stop phantoms, which vanilla spawns another way, high above players under open sky · a frozen
 ocean gives cold where it snows at that exact spot and salted elsewhere · stilled glass lets lava's random ticks through on purpose ·

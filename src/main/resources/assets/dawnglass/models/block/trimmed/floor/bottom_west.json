@@ -12,12 +12,12 @@
       "from": [
         0,
         0,
-        0
+        14
       ],
       "to": [
         2,
         2,
-        2
+        16
       ],
       "faces": {
         "north": {
@@ -27,8 +27,7 @@
             16,
             16
           ],
-          "texture": "#front",
-          "cullface": "north"
+          "texture": "#front"
         },
         "south": {
           "uv": [
@@ -37,7 +36,8 @@
             2,
             16
           ],
-          "texture": "#back"
+          "texture": "#back",
+          "cullface": "south"
         },
         "west": {
           "uv": [

@@ -16,7 +16,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.chicken.Chicken;
-import net.minecraft.world.entity.animal.pig.Pig;
+import net.minecraft.world.entity.animal.sheep.Sheep;
+import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Player;
@@ -30,7 +31,9 @@ import net.minecraft.world.level.block.FarmlandBlock;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -62,6 +65,7 @@ final class SkylightTests {
         index.test("sneaking_with_empty_hands_lays_the_pane_down", SkylightTests::laysDownAndStandsUp, 20);
         index.test("only_sneaking_with_empty_hands_turns_a_pane", SkylightTests::otherwiseStays, 20);
         index.test("laying_a_pane_lifts_who_stands_there", SkylightTests::liftsWhoStandsThere, 20);
+        index.test("pane_turns_in_a_passage_two_blocks_high", SkylightTests::turnsInLowPassage, 20);
         index.test("pane_waits_for_who_has_no_room_on_top", SkylightTests::waitsUnderLowCeiling, 20);
         index.test("pane_waits_for_a_rider_with_no_room_on_top", SkylightTests::waitsForRider, 20);
         index.test("floor_pane_reaches_up", SkylightTests::floorPaneReachesUp, 20);
@@ -203,7 +207,7 @@ final class SkylightTests {
             BlockState laid = helper.getBlockState(ON_FLOOR);
             helper.assertValueEqual(laid, pane(GlassClimate.COLD, Direction.UP).setValue(DawnglassBlock.TRIMMED, true), "pane laid down");
             AABB box = laid.getShape(helper.getLevel(), helper.absolutePos(ON_FLOOR)).bounds();
-            helper.assertValueEqual(box, new AABB(0, 14 / 16.0, 0, 1, 1, 1), "shape of a floor pane");
+            helper.assertValueEqual(box, new AABB(0, 0, 0, 1, 2 / 16.0, 1), "shape of a floor pane");
 
             click(helper, player);
             helper.assertValueEqual(helper.getBlockState(ON_FLOOR),
@@ -238,47 +242,65 @@ final class SkylightTests {
         helper.succeed();
     }
 
-    /** They stand beside the upright glass, in the same block. The chicken is low enough to fit under the floor pane. */
+    /** They stand beside the upright glass, in the same block. */
     private static void liftsWhoStandsThere(GameTestHelper helper) {
         helper.setBlock(ON_FLOOR, pane(GlassClimate.CLEAR, Direction.NORTH));
         Chicken chicken = helper.spawnWithNoFreeWill(EntityTypes.CHICKEN, new Vec3(5.5, 1, 5.79));
-        Villager villager = helper.spawnWithNoFreeWill(EntityTypes.VILLAGER, new Vec3(5.5, 1, 5.2));
+        Villager villager = helper.spawnWithNoFreeWill(EntityTypes.VILLAGER, new Vec3(5.5, 1, 5.1));
         double floor = helper.absolutePos(ON_FLOOR).getY();
-        Villager below = helper.spawnWithNoFreeWill(EntityTypes.VILLAGER, new Vec3(5.5, -0.9, 5.2));
+        Villager below = helper.spawnWithNoFreeWill(EntityTypes.VILLAGER, new Vec3(5.5, -0.9, 5.1));
         click(helper, sneaking(helper, Direction.SOUTH));
         helper.assertBlockProperty(ON_FLOOR, DawnglassBlock.FACING, Direction.UP);
         for (Entity lifted : List.of(chicken, villager)) {
-            helper.assertTrue(Math.abs(lifted.getY() - floor - 1) < 0.01,
-                    lifted.getType() + " should stand at " + (floor + 1) + ", not at " + lifted.getY());
+            assertOnGlass(helper, lifted);
         }
         helper.assertTrue(below.getY() < floor, "Whoever is under the floor should stay there");
+
+        click(helper, sneaking(helper, Direction.SOUTH));
+        helper.assertBlockProperty(ON_FLOOR, DawnglassBlock.FACING, Direction.NORTH);
+        for (Entity left : List.of(chicken, villager)) {
+            assertOnGlass(helper, left);
+        }
         helper.succeed();
     }
 
-    /** Under a ceiling two blocks up, the villager would end up with its head in the stone. Once it's gone, the pane turns. */
-    private static void waitsUnderLowCeiling(GameTestHelper helper) {
+    /** As tall as a player, in a passage two blocks high. */
+    private static void turnsInLowPassage(GameTestHelper helper) {
         helper.setBlock(ON_FLOOR, pane(GlassClimate.CLEAR, Direction.NORTH));
         helper.setBlock(ON_FLOOR.above(2), Blocks.STONE);
-        Villager villager = helper.spawnWithNoFreeWill(EntityTypes.VILLAGER, new Vec3(5.5, 1, 5.2));
-        double floor = villager.getY();
+        Mannequin person = helper.spawn(EntityTypes.MANNEQUIN, new Vec3(5.5, 1, 5.1));
+        click(helper, sneaking(helper, Direction.SOUTH));
+        helper.assertBlockProperty(ON_FLOOR, DawnglassBlock.FACING, Direction.UP);
+        assertOnGlass(helper, person);
+        helper.succeed();
+    }
+
+    /** The trapdoor leaves 1.81 blocks for someone 1.8 tall, and nothing for the glass. Once they're gone, the pane turns. */
+    private static void waitsUnderLowCeiling(GameTestHelper helper) {
+        helper.setBlock(ON_FLOOR, pane(GlassClimate.CLEAR, Direction.NORTH));
+        helper.setBlock(ON_FLOOR.above(), Blocks.IRON_TRAPDOOR.defaultBlockState().setValue(TrapDoorBlock.HALF, Half.TOP));
+        Mannequin person = helper.spawn(EntityTypes.MANNEQUIN, new Vec3(5.5, 1, 5.1));
+        double floor = person.getY();
         click(helper, sneaking(helper, Direction.SOUTH));
         helper.assertBlockProperty(ON_FLOOR, DawnglassBlock.FACING, Direction.NORTH);
-        helper.assertValueEqual(villager.getY(), floor, "height of the villager");
+        helper.assertValueEqual(person.getY(), floor, "height of someone with no room");
 
-        villager.discard();
+        person.discard();
         click(helper, sneaking(helper, Direction.SOUTH));
         helper.assertBlockProperty(ON_FLOOR, DawnglassBlock.FACING, Direction.UP);
         helper.succeed();
     }
 
-    /** The pig alone would fit under this ceiling, but not whoever rides it. */
+    /** The sheep alone would fit under this ceiling, but not whoever rides it. */
     private static void waitsForRider(GameTestHelper helper) {
         helper.setBlock(ON_FLOOR, pane(GlassClimate.CLEAR, Direction.NORTH));
         helper.setBlock(ON_FLOOR.above(2), Blocks.STONE);
-        Pig pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, new Vec3(5.5, 1, 5.2));
-        Chicken rider = helper.spawnWithNoFreeWill(EntityTypes.CHICKEN, new Vec3(5.5, 1, 5.2));
-        helper.assertTrue(rider.startRiding(pig, true, false), "The chicken should ride the pig");
-        pig.positionRider(rider);
+        Sheep sheep = helper.spawnWithNoFreeWill(EntityTypes.SHEEP, new Vec3(5.5, 1, 5));
+        Chicken rider = helper.spawnWithNoFreeWill(EntityTypes.CHICKEN, new Vec3(5.5, 1, 5));
+        helper.assertTrue(rider.startRiding(sheep, true, false), "The chicken should ride the sheep");
+        sheep.positionRider(rider);
+        double ceiling = helper.absolutePos(ON_FLOOR.above(2)).getY();
+        helper.assertTrue(rider.getBoundingBox().maxY <= ceiling, "The chicken should fit before the glass is laid");
         click(helper, sneaking(helper, Direction.SOUTH));
         helper.assertBlockProperty(ON_FLOOR, DawnglassBlock.FACING, Direction.NORTH);
 
@@ -286,6 +308,11 @@ final class SkylightTests {
         click(helper, sneaking(helper, Direction.SOUTH));
         helper.assertBlockProperty(ON_FLOOR, DawnglassBlock.FACING, Direction.UP);
         helper.succeed();
+    }
+
+    private static void assertOnGlass(GameTestHelper helper, Entity entity) {
+        double top = helper.absolutePos(ON_FLOOR).getY() + 2 / 16.0;
+        helper.assertTrue(Math.abs(entity.getY() - top) < 0.01, entity.getType() + " should stand at " + top + ", not at " + entity.getY());
     }
 
     /** As far up as a flat pane reaches down, and nothing below the glass. */

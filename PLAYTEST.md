@@ -44,7 +44,7 @@ of the copper side.
 
 | Do | You should see |
 |---|---|
-| 1. Hold Shift over a pane in the inventory | The short tooltip grows into the full list of its uses |
+| 1. Hold Shift over a pane in the inventory | One plain line becomes a few short facts |
 | 2. Hang a kilned pane against the side of a furnace, copper side to the furnace, and put raw iron in it | It burns with no fuel, and a comparator on the pane reads 15 |
 | 3. Point another at a cobblestone wall | It turns to stone, one block every 5 seconds. It can't be undone |
 | 4. Point a salted pane at concrete powder, then at copper | All the powder sets at once. The copper ages one block at a time, evenly |
@@ -56,7 +56,7 @@ of the copper side.
 | 10. Set fire to planks in front of a misted pane | The fire goes out within a second. Netherrack keeps burning |
 | 11. Press a frosted pane on a skeleton spawner, then a clear one | The mob in the cage becomes a stray, then a skeleton again |
 | 12. Craft a pane with a copper trapdoor, hang the casement in a wall and use it | It swings open and its climate stops. A lever does the same |
-| 13. Sneak and use an upright pane with both hands empty | It lies down level with the floor. Again, and it stands up |
+| 13. Sneak and use an upright pane with both hands empty | It lies flat on the floor. Again, and it stands up |
 | 14. Use shears on nine panes in a 3 by 3 square | One big window with one frame |
 | 15. Put vanilla glass panes beside an upright pane | They reach out and touch its frame |
 | 16. Craft with one filled pane alone | A clear pane |
@@ -68,7 +68,7 @@ for a morning. The Nether goes by the Overworld's mornings, and the Nether and t
 ## What was tested
 
 - **Rules:** 184 unit tests on climates, dawn, reach, pulse, search rings and window frames.
-- **Mechanics:** 353 game tests on a real server, all passing, including a chunk unloaded over a dawn, a full inventory, two
+- **Mechanics:** 358 game tests on a real server, all passing, including a chunk unloaded over a dawn, a full inventory, two
   players on one pane and one cauldron, explosions, pistons, the world's top and bottom, and the clock turned back.
 - **New in 0.2:** panes hung flat, the signal through a real comparator and across a chunk unload, a pane switching itself with a
   piston, and frogs under cold, dry, both, wet and no panes.
@@ -99,7 +99,7 @@ for a morning. The Nether goes by the Overworld's mornings, and the Nether and t
   a row.
 - **Two players far apart.** Two real clients shared one world on one machine, so no real lag. Breaking a pane was only tested
   with mock players.
-- **The 0.4 tour by hand.** The scenes were set up with commands, and the clicks came from scripts or mock players.
+- **All of the 0.4 tour by hand.** Part of it was played in creative on 0.4.0; that led to 0.4.1. The rest was only scripted.
 - **The 0.2 steps by hand.** Sneaking to hang a pane was only done by scripts, and tadpoles were set one tick short of
   growing up.
 - **How it feels:** whether a new player understands the signs on a clear pane; whether 5 seconds is too slow, whether snow indoors gets annoying, whether the tooltips are enough.

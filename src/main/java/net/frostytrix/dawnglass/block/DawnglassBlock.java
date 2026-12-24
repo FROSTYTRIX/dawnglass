@@ -1,7 +1,9 @@
 package net.frostytrix.dawnglass.block;
 
+import java.util.Iterator;
 import java.util.List;
 
+import com.google.common.collect.Streams;
 import net.frostytrix.dawnglass.ModContent;
 import net.frostytrix.dawnglass.core.Rings;
 import net.minecraft.core.BlockPos;
@@ -17,12 +19,14 @@ import net.minecraft.util.TriState;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.decoration.BlockAttachedEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.BlockCollisions;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -44,6 +48,7 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.pathfinder.PathComputationType;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -56,7 +61,7 @@ import net.neoforged.neoforge.common.ItemAbility;
 import org.jspecify.annotations.Nullable;
 
 public class DawnglassBlock extends Block implements EntityBlock {
-    /** Any horizontal side, down for a pane hung flat, or up for one laid in the floor. */
+    /** Any horizontal side, down for a pane hung flat, or up for one laid on the floor. */
     public static final EnumProperty<Direction> FACING = BlockStateProperties.FACING;
     public static final EnumProperty<GlassClimate> CLIMATE = EnumProperty.create("climate", GlassClimate.class);
     /**
@@ -70,9 +75,11 @@ public class DawnglassBlock extends Block implements EntityBlock {
     private static final VoxelShape FACING_NORTH_OR_SOUTH = Block.box(0, 0, 7, 16, 16, 9);
     private static final VoxelShape FACING_EAST_OR_WEST = Block.box(7, 0, 0, 9, 16, 16);
     private static final VoxelShape FACING_DOWN = Block.box(0, 7, 0, 16, 9, 16);
-    private static final VoxelShape FACING_UP = Block.box(0, 14, 0, 16, 16, 16);
+    private static final VoxelShape FACING_UP = Block.box(0, 0, 0, 16, 2, 16);
     /** Height of the upper face of a flat pane. */
     private static final double FLAT_TOP = 9 / 16.0;
+    /** Height of the upper face of a floor pane. */
+    private static final double FLOOR_TOP = 2 / 16.0;
     private static final int WORKING_SIGNAL = 15;
     /** A clear pane shows signs this many times less often than a filled one pours out particles. */
     private static final int SIGN_RARITY = 3;
@@ -159,7 +166,7 @@ public class DawnglassBlock extends Block implements EntityBlock {
         return true;
     }
 
-    /** Sneaking with empty hands lays an upright pane in the floor, or stands it up again, facing the player. */
+    /** Sneaking with empty hands lays an upright pane on the floor, or stands it up again, facing the player. */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         Direction front = state.getValue(FACING);
@@ -168,16 +175,17 @@ public class DawnglassBlock extends Block implements EntityBlock {
             return InteractionResult.PASS;
         }
 
-        List<Entity> standing = standingIn(level, pos);
+        // Standing a pane up moves nobody, like a door that closes on someone: they can still walk out.
+        List<Entity> standing = front == Direction.UP ? List.of() : standingOnFloor(level, pos);
         // Nobody gets their head pushed into the ceiling: the pane waits until they step aside.
-        if (standing.stream().anyMatch(entity -> !fitsOnTop(entity, level, pos))) {
+        if (standing.stream().anyMatch(entity -> !fitsOnGlass(entity, level, pos))) {
             return InteractionResult.PASS;
         }
 
         BlockState turned = state.setValue(FACING, front == Direction.UP ? player.getDirection().getOpposite() : Direction.UP);
         if (!level.isClientSide()) {
             for (Entity entity : standing) {
-                entity.teleportRelative(0, pos.getY() + 1 - entity.getY(), 0);
+                entity.teleportRelative(0, liftOnto(entity, pos), 0);
             }
         }
         // The block entity stays, and with it the night the pane has already spent here.
@@ -187,23 +195,28 @@ public class DawnglassBlock extends Block implements EntityBlock {
         return InteractionResult.SUCCESS;
     }
 
-    /**
-     * Who stands in the pane's block, and so ends up on top of it. Vanilla's own lift only takes those the glass would touch,
-     * and would shut a chicken in under a floor pane. A head that reaches in from below doesn't count.
-     */
-    private static List<Entity> standingIn(Level level, BlockPos pos) {
+    /** Who stands where a floor pane would lie, and so ends up on it. A head that reaches in from below doesn't count. */
+    private static List<Entity> standingOnFloor(Level level, BlockPos pos) {
         // Some floors, like a path or a slab, are lower than a full block.
         double lowestFeet = pos.getY() - 0.5;
-        return level.getEntities((Entity) null, new AABB(pos), EntitySelector.NO_SPECTATORS.and(entity ->
+        return level.getEntities((Entity) null, FACING_UP.bounds().move(pos), EntitySelector.NO_SPECTATORS.and(entity ->
                 entity.getY() >= lowestFeet && !(entity instanceof BlockAttachedEntity) && !entity.isPassenger()
                         && entity.getPistonPushReaction() != PushReaction.IGNORE_ENTITY));
     }
 
+    private static double liftOnto(Entity entity, BlockPos pos) {
+        return pos.getY() + FLOOR_TOP - entity.getY();
+    }
+
     /** Whoever rides it goes up by as much, and needs room too. */
-    private static boolean fitsOnTop(Entity entity, Level level, BlockPos pos) {
-        double lift = pos.getY() + 1 - entity.getY();
-        return entity.getSelfAndPassengers()
-                .allMatch(lifted -> level.noCollision(lifted, lifted.getBoundingBox().move(0, lift, 0).deflate(1.0E-5)));
+    private static boolean fitsOnGlass(Entity entity, Level level, BlockPos pos) {
+        double lift = liftOnto(entity, pos);
+        return entity.getSelfAndPassengers().allMatch(lifted -> {
+            AABB box = lifted.getBoundingBox().move(0, lift, 0).deflate(1.0E-5);
+            Iterator<BlockPos> inTheWay = new BlockCollisions<>(level, lifted, box, false, (block, shape) -> block.immutable());
+            // The upright glass itself makes way.
+            return Streams.stream(inTheWay).allMatch(pos::equals) && level.noEntityCollision(lifted, box);
+        });
     }
 
     /** Shears take off the frame, or put it back. The shears themselves change the block and wear out. */
@@ -231,6 +244,12 @@ public class DawnglassBlock extends Block implements EntityBlock {
     @Override
     protected boolean isPathfindable(BlockState state, PathComputationType type) {
         return false;
+    }
+
+    /** Mobs walk over a floor pane as over a closed trapdoor, with or without a floor under it. */
+    @Override
+    public @Nullable PathType getBlockPathType(BlockState state, BlockGetter level, BlockPos pos, @Nullable Mob mob) {
+        return state.getValue(FACING) == Direction.UP ? PathType.TRAPDOOR : super.getBlockPathType(state, level, pos, mob);
     }
 
     @Override
@@ -341,7 +360,7 @@ public class DawnglassBlock extends Block implements EntityBlock {
             double height = climate == GlassClimate.STILLED ? random.nextDouble() * 0.6 : 0;
             level.addParticle(raisedBy(climate),
                     pos.getX() + random.nextDouble(),
-                    pos.getY() + 1.05 + height,
+                    pos.getY() + FLOOR_TOP + 0.05 + height,
                     pos.getZ() + random.nextDouble(),
                     0, speed, 0);
             return;
@@ -366,25 +385,28 @@ public class DawnglassBlock extends Block implements EntityBlock {
 
     /**
      * A clear pane showing what dawn would bring: one particle falls from above and lands on the glass. It never starts
-     * inside a block: right under one, a pane hung flat has just enough room left and any other shows nothing.
+     * inside a block: right under one, a pane hung flat or on the floor has enough room left and an upright pane shows nothing.
      */
     private static void fallOnto(ParticleOptions particle, Direction front, Level level, BlockPos pos, RandomSource random) {
         Direction.Axis thin = front.getAxis();
-        boolean flat = front == Direction.DOWN;
         BlockPos above = pos.above();
         boolean covered = !level.getBlockState(above).getCollisionShape(level, above).isEmpty();
-        if (covered && !flat) {
+        if (covered && thin != Direction.Axis.Y) {
             return;
         }
 
-        double drop = covered ? 0.2 : 0.7 + random.nextDouble() * 0.3;
+        double height = switch (front) {
+            case UP -> FLOOR_TOP + (covered ? 0.5 : 0.7) + random.nextDouble() * 0.3;
+            case DOWN -> FLAT_TOP + (covered ? 0.2 : 0.7 + random.nextDouble() * 0.3);
+            default -> 1.7 + random.nextDouble() * 0.3;
+        };
         // Above an upright pane, aim at the middle of its thin top edge.
         double x = thin == Direction.Axis.X ? 0.5 : 0.15 + random.nextDouble() * 0.7;
         double z = thin == Direction.Axis.Z ? 0.5 : 0.15 + random.nextDouble() * 0.7;
         // Snowflakes drift sideways at random. Any slower, too many would miss a thin edge.
         level.addParticle(particle,
                 pos.getX() + x,
-                pos.getY() + (flat ? FLAT_TOP : 1) + drop,
+                pos.getY() + height,
                 pos.getZ() + z,
                 0, -0.25, 0);
     }
@@ -430,7 +452,7 @@ public class DawnglassBlock extends Block implements EntityBlock {
     private static List<Vec3> mistStarts(Direction front, Vec3 towards) {
         Vec3 over = new Vec3(0.5, 1.2, 0.5);
         return switch (front) {
-            case UP -> List.of(over, over.add(0, 1, 0));
+            case UP -> List.of(new Vec3(0.5, FLOOR_TOP + 0.25, 0.5), over);
             case DOWN -> List.of(new Vec3(0.5, 0.75, 0.5), over, over.add(0, 1, 0));
             default -> {
                 Vec3 out = front.getUnitVec3();

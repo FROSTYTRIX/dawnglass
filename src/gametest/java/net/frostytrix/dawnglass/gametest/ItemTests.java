@@ -140,27 +140,17 @@ final class ItemTests {
     }
 
     private static void tooltipLines(GameTestHelper helper, GlassClimate climate, boolean shift) {
-        List<String> always = switch (climate) {
-            case CLEAR -> List.of("clear.hint", "clear.signs", "clear.several");
-            case COLD -> List.of("cold.hint", "reach");
-            case WET -> List.of("wet.hint", "reach");
-            case DRY -> List.of("dry.hint", "reach");
-            case KILNED -> List.of("kilned.hint", "reach");
-            case SALTED -> List.of("salted.hint", "reach");
-            case HUSHED -> List.of("hushed.hint");
-            case STILLED -> List.of("stilled.hint", "reach");
-        };
         List<String> more = !shift ? List.of("shift") : switch (climate) {
-            case CLEAR -> List.of("clear.more", "clear.spawner", "clear.wind", "trim");
-            case COLD -> List.of("cold.more", "cold.pressed", "cold.frogs", "cold.spawner", "flat", "floor", "trim", "signal", "side_by_side");
-            case WET -> List.of("wet.more", "wet.pressed", "wet.spawner", "flat", "floor", "trim", "signal", "side_by_side");
-            case DRY -> List.of("dry.more", "dry.pressed", "dry.frogs", "dry.spawner", "flat", "floor", "trim", "signal", "side_by_side");
-            case KILNED -> List.of("kilned.more", "flat", "floor", "trim", "signal");
-            case SALTED -> List.of("salted.more", "flat", "floor", "trim", "signal", "side_by_side");
-            case HUSHED -> List.of("hushed.more", "trim");
-            case STILLED -> List.of("stilled.more", "flat", "floor", "trim");
+            case CLEAR -> List.of("clear.places", "clear.signs", "clear.wind", "clear.spawner", "ceiling", "floor", "trim");
+            case COLD -> List.of("reach", "cold.light", "cold.mix", "cold.pressed", "cold.frogs", "cold.spawner");
+            case WET -> List.of("reach", "wet.mix", "wet.pressed", "wet.spawner");
+            case DRY -> List.of("reach", "dry.mix", "dry.pressed", "dry.frogs", "dry.spawner");
+            case KILNED -> List.of("kilned.touch", "kilned.blocks", "reach");
+            case SALTED -> List.of("reach", "salted.wax", "salted.breathe");
+            case HUSHED -> List.of("hushed.except");
+            case STILLED -> List.of("reach");
         };
-        List<String> pane = Stream.concat(always.stream(), more.stream()).map(key -> TEXT + "." + key).toList();
+        List<String> pane = Stream.concat(Stream.of(climate.getSerializedName() + ".hint"), more.stream()).map(key -> TEXT + "." + key).toList();
         assertTooltip(helper, DawnglassItem.of(climate), shift, pane);
 
         // A casement says how it opens right after the hint, then what its pane says.

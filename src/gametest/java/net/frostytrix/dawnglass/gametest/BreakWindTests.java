@@ -20,9 +20,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.SpawnData;
 import net.minecraft.world.level.biome.Biomes;
@@ -31,17 +33,28 @@ import net.minecraft.world.level.block.FarmlandBlock;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 
 /** Attempts to break glass laid in the floor, and the morning wind. */
 final class BreakWindTests {
     private static final BlockPos PANE = new BlockPos(5, 1, 5);
+    /** In the pane's block, just clear of the upright glass. */
+    private static final Vec3 BESIDE_THE_GLASS = new Vec3(5.5, 1, 5.1);
+    /** Of a flat pane, in blocks. */
+    private static final double THICKNESS = 2 / 16.0;
+    /** Upper face of a ceiling pane, above the bottom of its block. */
+    private static final double CEILING_TOP = 9 / 16.0;
 
     private BreakWindTests() {
     }
 
     static void addTo(TestIndex index) {
         index.test("break_floor_under_a_low_ceiling", BreakWindTests::lowCeiling, 20);
+        index.test("break_floor_pulls_nobody_down", BreakWindTests::pullsNobodyDown, 20);
+        index.test("break_flat_panes_hold_what_lands_on_them", BreakWindTests::holdsWhatLandsOnIt, 60);
+        index.test("break_floor_mobs_walk_over_it", helper -> mobsWalkOverIt(helper, false), 300);
+        index.test("break_floor_mobs_walk_over_a_floor_window", helper -> mobsWalkOverIt(helper, true), 300);
         index.test("break_floor_glass_spawns_no_monsters", BreakWindTests::spawnsNoMonsters, 20);
         index.test("break_floor_mixes_with_a_ceiling_pane", BreakWindTests::mixesWithCeiling, 20);
         index.test("break_floor_pressed_with_a_ceiling_pane", BreakWindTests::pressedWithCeiling, 20);
@@ -59,17 +72,86 @@ final class BreakWindTests {
 
     // Floor glass
 
-    /** In a passage two blocks high there is no room to be lifted. */
+    /** Two blocks high, and the glass takes 2/16 of that: enough left for a creeper (1.7), not for a husk (1.95). */
     private static void lowCeiling(GameTestHelper helper) {
         for (BlockPos ceiling : BlockPos.betweenClosed(PANE.offset(-1, 2, -1), PANE.offset(1, 2, 1))) {
             helper.setBlock(ceiling.immutable(), Blocks.STONE);
         }
         helper.setBlock(PANE, pane(GlassClimate.CLEAR, Direction.NORTH));
-        Mob mob = helper.spawnWithNoFreeWill(EntityTypes.HUSK, new Vec3(5.5, 1, 5.1));
-        helper.assertFalse(mob.isInWall(), "The mob should start with its head free");
+        double floor = helper.absolutePos(PANE).getY();
+
+        Mob tooTall = helper.spawnWithNoFreeWill(EntityTypes.HUSK, BESIDE_THE_GLASS);
         turn(helper, PANE);
-        helper.assertFalse(mob.isInWall(), "Laying the pane pushed the mob's head into the ceiling");
+        helper.assertBlockProperty(PANE, DawnglassBlock.FACING, Direction.NORTH);
+        helper.assertValueEqual(tooTall.getY(), floor, "height of a mob with no room");
+        tooTall.discard();
+
+        Mob fits = helper.spawnWithNoFreeWill(EntityTypes.CREEPER, BESIDE_THE_GLASS);
+        turn(helper, PANE);
+        helper.assertBlockProperty(PANE, DawnglassBlock.FACING, Direction.UP);
+        helper.assertTrue(Math.abs(fits.getY() - floor - THICKNESS) < 0.01, "The mob should stand on the glass, not at " + fits.getY());
         helper.succeed();
+    }
+
+    /** Someone in the middle of a jump is already higher than the glass. */
+    private static void pullsNobodyDown(GameTestHelper helper) {
+        helper.setBlock(PANE, pane(GlassClimate.CLEAR, Direction.NORTH));
+        Mob jumping = helper.spawnWithNoFreeWill(EntityTypes.CHICKEN, BESIDE_THE_GLASS.add(0, 0.6, 0));
+        double before = jumping.getY();
+        turn(helper, PANE);
+        helper.assertBlockProperty(PANE, DawnglassBlock.FACING, Direction.UP);
+        helper.assertTrue(jumping.getY() >= before, "Laying the pane pulled the chicken down to " + jumping.getY());
+        helper.succeed();
+    }
+
+    /** Items and mobs come to rest on both flat positions: just above the floor, and in the middle of a ceiling pane's block. */
+    private static void holdsWhatLandsOnIt(GameTestHelper helper) {
+        BlockPos ceiling = PANE.above(3);
+        helper.setBlock(PANE, pane(GlassClimate.CLEAR, Direction.UP));
+        helper.setBlock(ceiling, pane(GlassClimate.CLEAR, Direction.DOWN));
+        List<Entity> below = List.of(helper.spawnItem(Items.STICK, Vec3.atBottomCenterOf(PANE.above())),
+                helper.spawnWithNoFreeWill(EntityTypes.CREEPER, PANE.above()));
+        List<Entity> above = List.of(helper.spawnItem(Items.STICK, Vec3.atBottomCenterOf(ceiling.above())),
+                helper.spawnWithNoFreeWill(EntityTypes.CREEPER, ceiling.above()));
+        double floor = helper.absolutePos(PANE).getY();
+        helper.runAfterDelay(30, () -> {
+            below.forEach(entity -> assertRestsAt(helper, entity, floor + THICKNESS));
+            above.forEach(entity -> assertRestsAt(helper, entity, floor + 3 + CEILING_TOP));
+            helper.succeed();
+        });
+    }
+
+    private static void assertRestsAt(GameTestHelper helper, Entity entity, double height) {
+        helper.assertTrue(Math.abs(entity.getY() - height) < 0.01,
+                entity.getType() + " should rest at " + height + ", not at " + entity.getY());
+    }
+
+    /** A closed passage two blocks high, with the pane in the middle of its floor. Its window looks into the room below. */
+    private static void mobsWalkOverIt(GameTestHelper helper, boolean window) {
+        BlockPos pane = PANE.above(3);
+        for (BlockPos pos : BlockPos.betweenClosed(4, 3, 1, 6, 6, 9)) {
+            boolean passage = pos.getX() == 5 && pos.getY() > 3 && pos.getY() < 6 && pos.getZ() > 1 && pos.getZ() < 9;
+            if (!passage && !(window && pos.equals(pane.below()))) {
+                helper.setBlock(pos.immutable(), Blocks.STONE);
+            }
+        }
+        helper.setBlock(pane, pane(GlassClimate.CLEAR, Direction.UP));
+        Mob mob = helper.spawnWithNoFreeWill(EntityTypes.CREEPER, pane.north(2));
+        BlockPos goal = helper.absolutePos(pane.south(2));
+        helper.startSequence()
+                .thenExecuteAfter(10, () -> {
+                    Path path = mob.getNavigation().createPath(goal, 0);
+                    helper.assertTrue(path != null && path.canReach(), "The mob should plan its way over the glass");
+                })
+                .thenWaitUntil(() -> {
+                    Vec3 end = Vec3.atBottomCenterOf(goal);
+                    if (mob.getNavigation().isDone()) {
+                        // All the way: by default a mob stops a block short.
+                        mob.getNavigation().moveTo(end.x, end.y, end.z, 0, 1.0);
+                    }
+                    helper.assertTrue(mob.position().distanceTo(end) < 1, "The mob is still on its way");
+                })
+                .thenSucceed();
     }
 
     /** As on vanilla's glass. */

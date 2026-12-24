@@ -3,10 +3,14 @@
 To resume: read this file, then `DESIGN.md` for the rules and owners, then `git log`. Build with `./gradlew build`, test with `./gradlew runGameTestServer`, play with `./gradlew runClient`.
 
 ## State
+**0.4.1 follows the first playtest by hand, in creative.** A floor pane now lies on the floor instead of near the top of its block; ceiling
+panes stay in the middle, like upright ones. All tooltips were rewritten: one plain line, and short facts under Shift. In a
+0.4.0 world, a torch or carpet on top of a floor pane pops off. 358 game tests pass, three runs in a row.
+
 **0.4.0 is complete, tagged `v0.4.0`, on the branch `0.4`.** Seventeen ideas chosen by the council (`council/0.4/VERDICT.md`): four new
 climates (Nether, oceans, deep dark, End), casements, floor panes, trimmed windows, pressed blocks and spawners, firebreak, rinse, and
 the morning mist. The rules are under "New in 0.4" in `DESIGN.md`. Build green, 184 unit tests and 353 game tests pass, four runs in a
-row (the server says 354: one is Minecraft's own). Checked in the client, and on a world made with 0.3.0. Not played by hand.
+row (the server says 354: one is Minecraft's own). Checked in the client, and on a world made with 0.3.0.
 
 **0.3.0 is complete, tagged `v0.3.0`, on the branch `0.3`.** A clear pane shows whether its place will work, and the tooltips say which side
 works, how far, and what stops it. No rule changed since 0.2. Build green, 113 unit tests and 124 game tests pass (the
@@ -40,7 +44,7 @@ The test server runs much faster than real time. Light is worked out on another 
 ticks only once its neighbours are generated.
 
 ## Next
-1. Play `PLAYTEST.md` by hand. Nobody has yet. Most likely to change: the 5-second pulse (`core/Pulse.PERIOD`), and how
+1. Finish `PLAYTEST.md` by hand, above all the survival run. Most likely to change: the 5-second pulse (`core/Pulse.PERIOD`), and how
    snow indoors feels.
 2. Try a dedicated server and a real network. Two clients on one machine already worked.
 3. Merge into `main` once it has been played.
