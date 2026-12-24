@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "G": "minecraft:glass_pane"
+  },
+  "pattern": [
+    "C",
+    "G",
+    "C"
+  ],
+  "result": {
+    "id": "weatherglass:weatherglass"
+  }
+}
