@@ -60,7 +60,7 @@ of the copper side.
 | 14. Use shears on nine panes in a 3 by 3 square | One big window with one frame |
 | 15. Put vanilla glass panes beside an upright pane | They reach out and touch its frame |
 | 16. Craft with one filled pane alone | A clear pane |
-| 17. In plains or a forest, leave a clear pane under open sky until morning | Pale mist drifts off it towards the nearest snowy, swampy or scorching place, for that morning only |
+| 17. In plains or a forest, leave a clear pane under open sky until morning | Pale mist drifts off it towards the nearest snowy, swampy or scorching place, until the next dawn |
 
 The four new climates are learned in the Nether, on an ocean, in the deep dark and in the End: hang a clear pane there and wait
 for a morning. The Nether goes by the Overworld's mornings, and the Nether and the deep dark need no sky.
