@@ -53,6 +53,9 @@ final class EffectTests {
         index.test("mixed_needs_both_climates_to_reach", EffectTests::mixedNeedsBothToReach, 20);
         index.test("clear_does_nothing", EffectTests::clearDoesNothing, 20);
         index.test("pulse_never_loads_a_chunk", EffectTests::pulseNeverLoadsAChunk, 20);
+        index.test("watering_alone_is_not_a_change", EffectTests::wateringAloneIsNotAChange, 20);
+        index.test("pulse_works_downwards", EffectTests::pulseWorksDownwards, 20);
+        index.test("reaches_needs_the_right_climate_in_reach", EffectTests::reachesNeedsTheRightClimate, 20);
         index.test("placed_pane_works_by_itself", EffectTests::placedPaneWorksByItself, 300);
     }
 
@@ -187,6 +190,41 @@ final class EffectTests {
         helper.succeed();
     }
 
+    private static void wateringAloneIsNotAChange(GameTestHelper helper) {
+        BlockPos farmland = NEAREST.below();
+        helper.setBlock(farmland, Blocks.FARMLAND);
+        changesNothing(helper, Climate.WET);
+        helper.assertBlockProperty(farmland, FarmlandBlock.MOISTURE, FarmlandBlock.MAX_MOISTURE);
+        helper.succeed();
+    }
+
+    private static void pulseWorksDownwards(GameTestHelper helper) {
+        BlockPos ceiling = MIDDLE.above(3);
+        for (int pulse = 1; pulse <= 25; pulse++) {
+            helper.assertTrue(ClimateEffects.pulse(helper.getLevel(), helper.absolutePos(ceiling), Direction.DOWN, Climate.COLD),
+                    "pulse " + pulse + " should have snowed on the floor below");
+            helper.assertBlockPresent(Blocks.SNOW, MIDDLE);
+        }
+        helper.assertFalse(ClimateEffects.pulse(helper.getLevel(), helper.absolutePos(ceiling), Direction.DOWN, Climate.COLD),
+                "the floor below was already covered");
+        helper.assertValueEqual(count(helper, Blocks.SNOW), 25, "snow layers below the pane");
+        helper.succeed();
+    }
+
+    private static void reachesNeedsTheRightClimate(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos target = helper.absolutePos(MIDDLE);
+        helper.assertFalse(ClimateEffects.reaches(level, target, Climate.COLD), "reached without a pane");
+        placePane(helper, OTHER_PANE, Direction.SOUTH, GlassClimate.COLD);
+        helper.assertTrue(ClimateEffects.reaches(level, target, Climate.COLD), "the cold pane should reach");
+        helper.assertFalse(ClimateEffects.reaches(level, target, Climate.DRY), "a cold pane counted as dry");
+        placePane(helper, OTHER_PANE, Direction.NORTH, GlassClimate.COLD);
+        helper.assertFalse(ClimateEffects.reaches(level, target, Climate.COLD), "reached by a pane looking away");
+        placePane(helper, OTHER_PANE, Direction.SOUTH, GlassClimate.CLEAR);
+        helper.assertFalse(ClimateEffects.reaches(level, target, Climate.CLEAR), "a clear pane has no climate to reach with");
+        helper.succeed();
+    }
+
     private static void wetFillsCauldron(GameTestHelper helper) {
         helper.setBlock(MIDDLE, Blocks.CAULDRON);
         for (int fill = 1; fill <= 3; fill++) {
@@ -307,7 +345,8 @@ final class EffectTests {
         for (Climate climate : Climate.values()) {
             helper.assertFalse(ClimateEffects.pulse(level, far, FRONT, climate), climate + " changed an unloaded chunk");
         }
-        helper.assertFalse(isLoaded(level, far), "the pulse loaded a chunk");
+        helper.assertFalse(ClimateEffects.reaches(level, far, Climate.COLD), "a pane reached an unloaded chunk");
+        helper.assertFalse(isLoaded(level, far), "the pulse or the search for panes loaded a chunk");
         helper.succeed();
     }
 

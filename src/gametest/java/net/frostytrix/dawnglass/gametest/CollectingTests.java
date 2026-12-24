@@ -32,11 +32,11 @@ final class CollectingTests {
     private static final BlockPos ROOF = PANE.above(4);
 
     /** The morning of the tenth day, so tests can also go back. */
-    private static final long TODAY = 10 * Dawn.DAY + 1000;
-    private static final long TOMORROW = TODAY + Dawn.DAY;
+    static final long TODAY = 10 * Dawn.DAY + 1000;
+    static final long TOMORROW = TODAY + Dawn.DAY;
 
     /** Longer than a pane waits between two looks at the clock, with room for light to settle. */
-    private static final int A_WHILE = 30;
+    static final int A_WHILE = 30;
 
     private CollectingTests() {
     }
@@ -182,10 +182,12 @@ final class CollectingTests {
         });
     }
 
-    /** Sets the biome and the clock, and puts both back when the test ends, passed or failed. */
-    private static void prepare(GameTestHelper helper, ResourceKey<Biome> biome) {
+    /**
+     * Sets the biome and the clock, and puts the clock back when the test ends, passed or failed. The biome stays: by then
+     * the room's chunks may be unloaded, and the test server never uses a room twice.
+     */
+    static void prepare(GameTestHelper helper, ResourceKey<Biome> biome) {
         long clockBefore = helper.getLevel().getDefaultClockTime();
-        ResourceKey<Biome> biomeBefore = helper.getLevel().getBiome(helper.absolutePos(PANE)).unwrapKey().orElseThrow();
         helper.testInfo.addListener(new GameTestListener() {
             @Override
             public void testStructureLoaded(GameTestInfo info) {
@@ -207,7 +209,6 @@ final class CollectingTests {
 
             private void restore() {
                 helper.setTime(clockBefore);
-                helper.setBiome(biomeBefore);
             }
         });
         helper.setTime(TODAY);

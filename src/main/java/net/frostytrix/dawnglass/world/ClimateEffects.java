@@ -46,8 +46,8 @@ public final class ClimateEffects {
     }
 
     /**
-     * Changes at most one block in front of the pane, and waters farmland on top of that. Returns whether anything
-     * changed.
+     * Changes at most one block in front of the pane. Returns whether it did: farmland is watered on top of that, for
+     * free, and doesn't count.
      */
     public static boolean pulse(ServerLevel level, BlockPos pane, Direction front, Climate climate) {
         if (climate == Climate.CLEAR) {
@@ -57,12 +57,17 @@ public final class ClimateEffects {
         return switch (climate) {
             case COLD -> mix(level, reach, Climate.WET) || freeze(level, reach) || snow(level, reach);
             case WET -> {
-                boolean watered = waterFarmland(level, reach);
-                yield mix(level, reach, Climate.COLD) || fillCauldron(level, reach) || watered;
+                waterFarmland(level, reach);
+                yield mix(level, reach, Climate.COLD) || fillCauldron(level, reach);
             }
             case DRY -> drySponge(level, reach) || dryMud(level, reach);
             case CLEAR -> false;
         };
+    }
+
+    /** Whether a pane of this climate, in a loaded chunk, reaches this block. Never loads a chunk. */
+    public static boolean reaches(ServerLevel level, BlockPos target, Climate climate) {
+        return climate != Climate.CLEAR && reachedBy(level, List.of(target), climate).contains(target);
     }
 
     // Mixed: cold and wet
@@ -72,7 +77,7 @@ public final class ClimateEffects {
         if (cauldrons.isEmpty()) {
             return false;
         }
-        Set<BlockPos> shared = reachedBy(level, cauldrons, other);
+        Set<BlockPos> shared = reachedBy(level, cauldrons.stream().map(Touched::pos).toList(), other);
         cauldrons = cauldrons.stream().filter(block -> shared.contains(block.pos())).toList();
 
         Touched water = first(cauldrons, block -> block.state().is(Blocks.WATER_CAULDRON));
@@ -85,45 +90,6 @@ public final class ClimateEffects {
 
     private static boolean canTakeSnow(BlockState state) {
         return state.is(Blocks.WATER_CAULDRON) || canTakeLevel(state, Blocks.POWDER_SNOW_CAULDRON);
-    }
-
-    /** Everything touched by the panes of this climate that are close enough to touch one of the cauldrons. */
-    private static Set<BlockPos> reachedBy(ServerLevel level, List<Touched> cauldrons, Climate climate) {
-        Set<LevelChunk> chunks = new HashSet<>();
-        for (Touched cauldron : cauldrons) {
-            BlockPos pos = cauldron.pos();
-            for (int x = chunkOf(pos.getX() - Reach.SIZE); x <= chunkOf(pos.getX() + Reach.SIZE); x++) {
-                for (int z = chunkOf(pos.getZ() - Reach.SIZE); z <= chunkOf(pos.getZ() + Reach.SIZE); z++) {
-                    LevelChunk chunk = level.getChunkSource().getChunkNow(x, z);
-                    if (chunk != null) {
-                        chunks.add(chunk);
-                    }
-                }
-            }
-        }
-
-        Set<BlockPos> reached = new HashSet<>();
-        for (LevelChunk chunk : chunks) {
-            for (BlockEntity entity : chunk.getBlockEntities().values()) {
-                if (!(entity instanceof DawnglassBlockEntity)) {
-                    continue;
-                }
-                BlockPos pane = entity.getBlockPos();
-                BlockState state = chunk.getBlockState(pane);
-                if (state.getBlock() instanceof DawnglassBlock
-                        && state.getValue(DawnglassBlock.CLIMATE).core() == climate
-                        && cauldrons.stream().anyMatch(cauldron -> near(pane, cauldron.pos()))) {
-                    touched(level, pane, state.getValue(DawnglassBlock.FACING)).forEach(block -> reached.add(block.pos()));
-                }
-            }
-        }
-        return reached;
-    }
-
-    private static boolean near(BlockPos a, BlockPos b) {
-        return Math.abs(a.getX() - b.getX()) <= Reach.SIZE
-                && Math.abs(a.getY() - b.getY()) <= Reach.SIZE
-                && Math.abs(a.getZ() - b.getZ()) <= Reach.SIZE;
     }
 
     // Cold
@@ -155,16 +121,14 @@ public final class ClimateEffects {
 
     // Wet
 
-    private static boolean waterFarmland(ServerLevel level, List<Touched> reach) {
-        boolean watered = false;
+    private static void waterFarmland(ServerLevel level, List<Touched> reach) {
         for (Touched block : reach) {
             BlockState state = block.state();
             if (state.getBlock() instanceof FarmlandBlock && state.getValue(FarmlandBlock.MOISTURE) < FarmlandBlock.MAX_MOISTURE) {
-                watered |= level.setBlock(block.pos(), state.setValue(FarmlandBlock.MOISTURE, FarmlandBlock.MAX_MOISTURE),
+                level.setBlock(block.pos(), state.setValue(FarmlandBlock.MOISTURE, FarmlandBlock.MAX_MOISTURE),
                         Block.UPDATE_CLIENTS);
             }
         }
-        return watered;
     }
 
     private static boolean fillCauldron(ServerLevel level, List<Touched> reach) {
@@ -244,6 +208,44 @@ public final class ClimateEffects {
             }
         }
         return blocks;
+    }
+
+    /** Everything touched by the panes of this climate that are close enough to touch one of the targets. */
+    private static Set<BlockPos> reachedBy(ServerLevel level, List<BlockPos> targets, Climate climate) {
+        Set<LevelChunk> chunks = new HashSet<>();
+        for (BlockPos pos : targets) {
+            for (int x = chunkOf(pos.getX() - Reach.SIZE); x <= chunkOf(pos.getX() + Reach.SIZE); x++) {
+                for (int z = chunkOf(pos.getZ() - Reach.SIZE); z <= chunkOf(pos.getZ() + Reach.SIZE); z++) {
+                    LevelChunk chunk = level.getChunkSource().getChunkNow(x, z);
+                    if (chunk != null) {
+                        chunks.add(chunk);
+                    }
+                }
+            }
+        }
+
+        Set<BlockPos> reached = new HashSet<>();
+        for (LevelChunk chunk : chunks) {
+            for (BlockEntity entity : chunk.getBlockEntities().values()) {
+                if (!(entity instanceof DawnglassBlockEntity)) {
+                    continue;
+                }
+                BlockPos pane = entity.getBlockPos();
+                BlockState state = chunk.getBlockState(pane);
+                if (state.getBlock() instanceof DawnglassBlock
+                        && state.getValue(DawnglassBlock.CLIMATE).core() == climate
+                        && targets.stream().anyMatch(target -> near(pane, target))) {
+                    touched(level, pane, state.getValue(DawnglassBlock.FACING)).forEach(block -> reached.add(block.pos()));
+                }
+            }
+        }
+        return reached;
+    }
+
+    private static boolean near(BlockPos a, BlockPos b) {
+        return Math.abs(a.getX() - b.getX()) <= Reach.SIZE
+                && Math.abs(a.getY() - b.getY()) <= Reach.SIZE
+                && Math.abs(a.getZ() - b.getZ()) <= Reach.SIZE;
     }
 
     private static boolean isFull(ServerLevel level, BlockPos pos) {

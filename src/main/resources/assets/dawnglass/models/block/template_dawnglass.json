@@ -261,6 +261,7 @@
         14,
         8.5
       ],
+      "shade_direction_override": "up",
       "faces": {
         "north": {
           "uv": [

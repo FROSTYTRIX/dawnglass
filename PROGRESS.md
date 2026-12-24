@@ -3,10 +3,10 @@
 To resume: read this file, then `DESIGN.md` for the rules and owners, then `git log`. Build with `./gradlew build`, test with `./gradlew runGameTestServer`, play with `./gradlew runClient`.
 
 ## State
-**0.2 is being built on the branch `0.2`:** skylights, a comparator signal, frogs. Rules are in `DESIGN.md`.
+**0.2.0 is complete, on the branch `0.2`.** It adds skylights, a comparator signal, and frogs that take a pane's climate.
+Build green, 113 unit tests and 110 game tests pass (the server says 111: one is Minecraft's own), three runs in a row.
 
-**0.1.1 is complete and playable.** Build green, 103 unit tests and 60 game tests pass (the server says 61: one is
-Minecraft's own). Nothing has been pushed or published.
+**0.1.1 is on `main`, tagged `v0.1.1`**: the first version under its final name. Nothing has been pushed or published.
 
 ## Done
 - Council: pitches, fights, vote (`council/VERDICT.md`). Winner: Weatherglass, renamed
@@ -16,13 +16,22 @@ Minecraft's own). Nothing has been pushed or published.
 - Break-it round (`council/BREAKAGE.md`): one real defect, panes lost to explosions, fixed and retested.
 - Client run: log clean, textures checked in game, a waiting pane survives a real quit and reopen.
 - `PLAYTEST.md`, on a seed checked in game.
+- 0.2 council (`council/0.2/VERDICT.md`): ten proposals, three built. Four holes in the design were found by reading and
+  fixed before the first test run. Flat panes and their particles were checked in the client.
+
+## A trap in the game tests
+Don't touch blocks or biomes from a test listener (`testPassed`, `testFailed`). By then the runner has already released the
+room's chunks, so it can throw and take the whole server down, depending on where the room landed. Rooms are never reused,
+so nothing needs putting back except the clock.
 
 ## Next
 1. Play `PLAYTEST.md` by hand. Nobody has yet. Most likely to change: the 5-second pulse (`core/Pulse.PERIOD`), and how
    snow indoors feels.
 2. Try a dedicated server with two real players.
-3. Then pick from 0.2 in `ROADMAP.md`.
+3. Merge `0.2` into `main` once it has been played, then pick from "Later" in `ROADMAP.md`.
 
 ## Before publishing
+- Search CurseForge by hand for "Dawnglass". Nothing was found on Modrinth or by web search, but CurseForge refuses
+  automated checks.
 - `mod_license` is still All Rights Reserved: choose one.
 - No logo, and no Modrinth page text.

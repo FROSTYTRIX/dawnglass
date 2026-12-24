@@ -14,7 +14,7 @@ public final class Reach {
     }
 
     public static List<Cell> of(Cell pane, Side front, Predicate<Cell> isFullBlock) {
-        Cell first = new Cell(pane.x() + front.dx, pane.y(), pane.z() + front.dz);
+        Cell first = step(pane, front.dx, front.dy, front.dz);
         List<Cell> reached = new ArrayList<>();
         Set<Cell> seen = new HashSet<>();
         reached.add(first);
@@ -38,21 +38,36 @@ public final class Reach {
     private static List<Cell> neighbours(Cell cell, Side front) {
         int dx = front.dx;
         int dz = front.dz;
+        if (front == Side.DOWN) {
+            return List.of(
+                    step(cell, 0, -1, 0),
+                    step(cell, 0, 0, -1),
+                    step(cell, 0, 0, 1),
+                    step(cell, -1, 0, 0),
+                    step(cell, 1, 0, 0),
+                    step(cell, 0, 1, 0));
+        }
         return List.of(
-                new Cell(cell.x() + dx, cell.y(), cell.z() + dz),
-                new Cell(cell.x(), cell.y() - 1, cell.z()),
-                new Cell(cell.x(), cell.y() + 1, cell.z()),
-                new Cell(cell.x() + dz, cell.y(), cell.z() - dx),
-                new Cell(cell.x() - dz, cell.y(), cell.z() + dx),
-                new Cell(cell.x() - dx, cell.y(), cell.z() - dz));
+                step(cell, dx, 0, dz),
+                step(cell, 0, -1, 0),
+                step(cell, 0, 1, 0),
+                step(cell, dz, 0, -dx),
+                step(cell, -dz, 0, dx),
+                step(cell, -dx, 0, -dz));
+    }
+
+    private static Cell step(Cell cell, int dx, int dy, int dz) {
+        return new Cell(cell.x() + dx, cell.y() + dy, cell.z() + dz);
     }
 
     private static boolean inCube(Cell pane, Side front, Cell cell) {
         int x = cell.x() - pane.x();
         int y = cell.y() - pane.y();
         int z = cell.z() - pane.z();
-        int depth = x * front.dx + z * front.dz;
-        int across = x * front.dz - z * front.dx;
-        return depth >= 1 && depth <= SIZE && Math.abs(across) <= HALF && Math.abs(y) <= HALF;
+        int depth = x * front.dx + y * front.dy + z * front.dz;
+        return depth >= 1 && depth <= SIZE
+                && (front.dx != 0 || Math.abs(x) <= HALF)
+                && (front.dy != 0 || Math.abs(y) <= HALF)
+                && (front.dz != 0 || Math.abs(z) <= HALF);
     }
 }

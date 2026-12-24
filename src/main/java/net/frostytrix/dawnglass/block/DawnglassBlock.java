@@ -31,11 +31,14 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class DawnglassBlock extends Block implements EntityBlock {
-    public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
+    /** Any horizontal side, or down for a pane hung flat. */
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.FACING_HOPPER;
     public static final EnumProperty<GlassClimate> CLIMATE = EnumProperty.create("climate", GlassClimate.class);
 
     private static final VoxelShape FACING_NORTH_OR_SOUTH = Block.box(0, 0, 7, 16, 16, 9);
     private static final VoxelShape FACING_EAST_OR_WEST = Block.box(7, 0, 0, 9, 16, 16);
+    private static final VoxelShape FACING_DOWN = Block.box(0, 7, 0, 16, 9, 16);
+    private static final int WORKING_SIGNAL = 15;
 
     public DawnglassBlock(Properties properties) {
         super(properties);
@@ -47,10 +50,15 @@ public class DawnglassBlock extends Block implements EntityBlock {
         builder.add(FACING, CLIMATE);
     }
 
-    /** The front faces the player. The climate comes later, from the item's block_state component. */
+    /**
+     * The front faces the player, or down if they sneak and look mostly up. The climate comes later, from the item's
+     * block_state component.
+     */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
+        // Sneaking comes first: without a player there is no looking direction to ask for.
+        boolean flat = context.isSecondaryUseActive() && context.getNearestLookingDirection() == Direction.UP;
+        return defaultBlockState().setValue(FACING, flat ? Direction.DOWN : context.getHorizontalDirection().getOpposite());
     }
 
     @Override
@@ -65,7 +73,11 @@ public class DawnglassBlock extends Block implements EntityBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return state.getValue(FACING).getAxis() == Direction.Axis.Z ? FACING_NORTH_OR_SOUTH : FACING_EAST_OR_WEST;
+        return switch (state.getValue(FACING).getAxis()) {
+            case X -> FACING_EAST_OR_WEST;
+            case Y -> FACING_DOWN;
+            case Z -> FACING_NORTH_OR_SOUTH;
+        };
     }
 
     @Override
@@ -82,6 +94,25 @@ public class DawnglassBlock extends Block implements EntityBlock {
     @Override
     protected boolean isPathfindable(BlockState state, PathComputationType type) {
         return false;
+    }
+
+    @Override
+    protected boolean hasAnalogOutputSignal(BlockState state) {
+        return true;
+    }
+
+    @Override
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
+        // A clear pane never pulses, so a value saved with it would never be corrected.
+        boolean working = state.getValue(CLIMATE) != GlassClimate.CLEAR
+                && level.getBlockEntity(pos) instanceof DawnglassBlockEntity pane && pane.isWorking();
+        return working ? WORKING_SIGNAL : 0;
+    }
+
+    /** Otherwise a comparator reading a broken pane through a block would keep its signal. */
+    @Override
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
+        level.updateNeighbourForOutputSignal(pos, this);
     }
 
     @Override
@@ -116,6 +147,14 @@ public class DawnglassBlock extends Block implements EntityBlock {
         }
 
         Direction front = state.getValue(FACING);
+        if (front == Direction.DOWN) {
+            level.addParticle(particle,
+                    pos.getX() + random.nextDouble(),
+                    pos.getY() + 0.4 - random.nextDouble() * 0.3,
+                    pos.getZ() + random.nextDouble(),
+                    0, -0.08, 0);
+            return;
+        }
         Direction side = front.getClockWise();
         double out = 0.15 + random.nextDouble() * 0.3;
         double across = random.nextDouble() - 0.5;

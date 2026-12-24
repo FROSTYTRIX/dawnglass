@@ -15,6 +15,11 @@
       "model": "dawnglass:block/dawnglass_clear",
       "y": 270
     },
+    "climate=clear,facing=down": {
+      "model": "dawnglass:block/dawnglass_clear",
+      "x": 90,
+      "y": 180
+    },
     "climate=cold,facing=north": {
       "model": "dawnglass:block/dawnglass_cold"
     },
@@ -29,6 +34,11 @@
     "climate=cold,facing=west": {
       "model": "dawnglass:block/dawnglass_cold",
       "y": 270
+    },
+    "climate=cold,facing=down": {
+      "model": "dawnglass:block/dawnglass_cold",
+      "x": 90,
+      "y": 180
     },
     "climate=wet,facing=north": {
       "model": "dawnglass:block/dawnglass_wet"
@@ -45,6 +55,11 @@
       "model": "dawnglass:block/dawnglass_wet",
       "y": 270
     },
+    "climate=wet,facing=down": {
+      "model": "dawnglass:block/dawnglass_wet",
+      "x": 90,
+      "y": 180
+    },
     "climate=dry,facing=north": {
       "model": "dawnglass:block/dawnglass_dry"
     },
@@ -59,6 +74,11 @@
     "climate=dry,facing=west": {
       "model": "dawnglass:block/dawnglass_dry",
       "y": 270
+    },
+    "climate=dry,facing=down": {
+      "model": "dawnglass:block/dawnglass_dry",
+      "x": 90,
+      "y": 180
     }
   }
 }

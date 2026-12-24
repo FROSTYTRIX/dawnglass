@@ -24,12 +24,25 @@ cauldron and do steps 1 to 7 first.
 Later: the misted pane keeps farmland dark and wet with no water nearby. A pane from a desert, savanna or badlands dries wet
 sponges and turns mud to clay.
 
+## New in 0.2: five more minutes
+
+Any world with a frosted pane will do; creative is fine.
+
+| Do | You should see |
+|---|---|
+| 11. Leave a gap in a roof. Stand under it, sneak, look up and place the pane | It hangs flat, copper side down, and snowflakes fall into the room. Without sneaking it stands upright |
+| 12. Put water in the floor below it | It freezes, nearest first |
+| 13. Put a comparator against a working pane, with a lamp behind it | The lamp is on while blocks change and goes out when the pane has nothing left to do |
+| 14. Light a small pond (or it freezes), hang the frosted pane by it, and let a tadpole grow up there. Slimeballs speed it up | A cold frog, green, even in a warm biome |
+
 ## What was tested
 
-- **Rules:** 103 unit tests on climates, dawn, reach and pulse.
-- **Mechanics:** 60 game tests on a real server, all passing, including a chunk unloaded over a dawn, a full inventory, two
+- **Rules:** 113 unit tests on climates, dawn, reach and pulse.
+- **Mechanics:** 110 game tests on a real server, all passing, including a chunk unloaded over a dawn, a full inventory, two
   players on one pane and one cauldron, explosions, pistons, the world's top and bottom, and the clock turned back.
-- **In the client:** textures front and back, icons, a wall with both panes running for 1600 ticks, a pane left waiting
+- **New in 0.2:** panes hung flat, the signal through a real comparator and across a chunk unload, a pane switching itself with a
+  piston, and frogs under cold, dry, both, wet and no panes.
+- **In the client:** flat panes from below, above and inside a room, with their particles; textures front and back, icons, a wall with both panes running for 1600 ticks, a pane left waiting
   across a real quit and reopen, and both climates collected on this seed's own terrain. No errors from the mod and no
   missing textures in the log. The scenes were set up with commands.
 
@@ -38,6 +51,8 @@ sponges and turns mud to clay.
 - **This run, by hand, in survival.** The timings are estimates. Every step works on its own, but no one has played them in
   a row.
 - **Two real players.** Only mock players on one server, so no lag and nothing about what a second screen shows.
+- **The 0.2 steps by hand.** Sneaking to hang a pane was only done by a mock player, and tadpoles were set one tick short of
+  growing up.
 - **How it feels:** whether 5 seconds is too slow, whether snow indoors gets annoying, whether the tooltips are enough.
 - **Sound.** The chime and the sponge were never heard; the game ran muted.
 - **A dedicated server** with a remote client.

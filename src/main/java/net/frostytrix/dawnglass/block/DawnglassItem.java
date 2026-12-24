@@ -46,7 +46,17 @@ public class DawnglassItem extends BlockItem {
     @SuppressWarnings("deprecation")
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines,
             TooltipFlag flag) {
-        String key = getDescriptionId() + "." + climateOf(stack).getSerializedName() + ".hint";
-        lines.accept(Component.translatable(key).withStyle(ChatFormatting.GRAY));
+        GlassClimate climate = climateOf(stack);
+        lines.accept(line(climate.getSerializedName() + ".hint"));
+        if (climate != GlassClimate.CLEAR) {
+            lines.accept(line("use"));
+        }
+        if (climate == GlassClimate.COLD || climate == GlassClimate.DRY) {
+            lines.accept(line(climate.getSerializedName() + ".frogs"));
+        }
+    }
+
+    private Component line(String key) {
+        return Component.translatable(getDescriptionId() + "." + key).withStyle(ChatFormatting.GRAY);
     }
 }

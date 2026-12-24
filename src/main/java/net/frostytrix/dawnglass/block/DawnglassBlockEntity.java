@@ -18,10 +18,12 @@ import net.minecraft.world.level.storage.ValueOutput;
 
 public class DawnglassBlockEntity extends BlockEntity {
     private static final String PLACED_AT = "placed_at";
+    private static final String WORKING = "working";
     private static final int DAWN_CHECK_PERIOD = 20;
 
     /** Clock time the pane last started waiting for a dawn. Null until its first tick. */
     private Long placedAt;
+    private boolean working;
 
     public DawnglassBlockEntity(BlockPos pos, BlockState state) {
         super(ModContent.DAWNGLASS_ENTITY.get(), pos, state);
@@ -32,17 +34,22 @@ public class DawnglassBlockEntity extends BlockEntity {
         return placedAt;
     }
 
+    /** Whether the last pulse changed a block. This is what a comparator reads. */
+    public boolean isWorking() {
+        return working;
+    }
+
     void tick(ServerLevel level, BlockPos pos, BlockState state) {
         long now = level.getDefaultClockTime();
         if (placedAt == null) {
-            waitFrom(now);
+            waitFrom(level, now);
         }
 
         long salt = pos.hashCode();
         GlassClimate climate = state.getValue(DawnglassBlock.CLIMATE);
         if (climate != GlassClimate.CLEAR) {
             if (Pulse.due(level.getGameTime(), salt)) {
-                ClimateEffects.pulse(level, pos, state.getValue(DawnglassBlock.FACING), climate.core());
+                setWorking(ClimateEffects.pulse(level, pos, state.getValue(DawnglassBlock.FACING), climate.core()));
             }
         } else if (Math.floorMod(level.getGameTime() + salt, DAWN_CHECK_PERIOD) == 0) {
             checkForDawn(level, pos, state, now);
@@ -52,14 +59,14 @@ public class DawnglassBlockEntity extends BlockEntity {
     private void checkForDawn(ServerLevel level, BlockPos pos, BlockState state, long now) {
         if (now < placedAt) {
             // The clock was turned back.
-            waitFrom(now);
+            waitFrom(level, now);
             return;
         }
         if (!Dawn.passed(placedAt, now)) {
             return;
         }
 
-        waitFrom(now);
+        waitFrom(level, now);
         if (!level.canSeeSky(pos)) {
             return;
         }
@@ -77,15 +84,35 @@ public class DawnglassBlockEntity extends BlockEntity {
         return GlassClimate.of(Climate.of(snowsHere, settings.hasPrecipitation(), settings.temperature(), settings.downfall()));
     }
 
-    private void waitFrom(long now) {
+    /** Saves the chunk without {@link #setChanged}, which would update comparators for nothing. */
+    private void waitFrom(ServerLevel level, long now) {
         placedAt = now;
-        setChanged();
+        level.blockEntityChanged(worldPosition);
+    }
+
+    private void setWorking(boolean nowWorking) {
+        if (working != nowWorking) {
+            working = nowWorking;
+            // This also updates comparators.
+            setChanged();
+        }
+    }
+
+    /** A pane given another climate in place hasn't pulsed with it yet. */
+    @Override
+    @SuppressWarnings("deprecation")
+    public void setBlockState(BlockState state) {
+        if (state.getValue(DawnglassBlock.CLIMATE) != getBlockState().getValue(DawnglassBlock.CLIMATE)) {
+            working = false;
+        }
+        super.setBlockState(state);
     }
 
     @Override
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
         placedAt = input.getLong(PLACED_AT).orElse(null);
+        working = input.getBooleanOr(WORKING, false);
     }
 
     @Override
@@ -94,13 +121,15 @@ public class DawnglassBlockEntity extends BlockEntity {
         if (placedAt != null) {
             output.putLong(PLACED_AT, placedAt);
         }
+        output.putBoolean(WORKING, working);
     }
 
-    /** A pane copied with its data in creative starts a wait of its own. */
+    /** A pane copied with its data in creative starts afresh. */
     @Override
     @SuppressWarnings("deprecation")
     public void removeComponentsFromTag(ValueOutput output) {
         super.removeComponentsFromTag(output);
         output.discard(PLACED_AT);
+        output.discard(WORKING);
     }
 }

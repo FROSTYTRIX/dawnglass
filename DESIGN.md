@@ -76,6 +76,9 @@ placing works as in 0.1.
 - The reach is the same 5x5x5 cube, five deep below the pane. Same flow, same order of rows, nearest first.
 - It learns like any pane: open sky, first dawn. Flat, it is two pixels thick in the middle of its block.
 
+**Rain.** A pane keeps rain and snow out like vanilla's glass pane does, hung flat or upright (vanilla's
+`blocks_motion_no_leaves` block tag). It changes nothing about learning, which goes by sky light.
+
 **Working signal.** A comparator reads a pane:
 
 | Pane | Comparator |
