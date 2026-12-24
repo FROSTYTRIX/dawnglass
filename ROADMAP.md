@@ -11,15 +11,17 @@ Skylights, a comparator signal while a pane works, and frogs that take a pane's 
 ## 0.3: a first hour that explains itself
 Signs on a clear pane that stands in a good place, and clearer tooltips. See `DESIGN.md`.
 
+## 0.4: four new places, and glass you build with
+The Nether, the oceans, the deep dark and the End teach a pane. Panes pressed on blocks, casements, floor glass, open frames and a
+morning wind. See `DESIGN.md`.
+
 ## Later
-- **Next in line:** vanilla glass panes and bars that reach out and touch a dawnglass's frame. The whole council would ship it
-  (`council/0.3/proposals/purist.md`).
-- Climates that only exist elsewhere: the Nether's heat, the End's stillness.
+- Villagers born in front of a pane taking its climate's look. Voted down in 0.4: nothing in the game would tell the player why.
+- Panes that work on stacks in a hopper line or a chest.
 - Blooming glass: a pane that keeps the flower of the spot where it slept in a flower forest. The council liked the walk,
   but bone meal already gives 9 of the 11 flowers.
 
 ## Maybe
-- A way to wipe a pane, if players ask for one.
 - Climates that affect mobs, such as snow golems surviving in the desert.
 - Conventional tags, so other mods' biomes and blocks can opt in.
 

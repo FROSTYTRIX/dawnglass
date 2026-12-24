@@ -1,9 +1,10 @@
 # Ballot for 0.4
 
 Final texts are in `council/0.4/proposals/`. Already in: Fits the wall (0.3). Withdrawn: Dawnglass case, Case on a cauldron,
-copying panes, honeycomb on a pane.
+Bell Glass, copying panes, honeycomb on a pane.
 
-**Second version.** The first was opened before the last exchanges ended. Rows 2, 6, 13, 14 and 15 changed.
+**Second version.** The first was opened before the last exchanges ended. Rows 2, 13, 14 and 15 changed.
+For a moment row 6 wrongly described the bell; the votes cast on it were read and are all about the pane.
 
 For each line you may vote on: **SHIP** or **NO**, and one short reason. Then rank your SHIPs. More than half of its voters must
 say SHIP. A **NO** for "useful, but not yet" is fine: say so, and it goes to the roadmap.
@@ -14,8 +15,8 @@ say SHIP. A **NO** for "useful, but not yet" is fine: say so, and it goes to the
 | 2 | Still glass (the End): nothing in reach melts, grows, ages or loses its leaves. Plants outside can still creep in | `stillness.md` | engineer, explorer |
 | 3 | Kiln glass (Nether), baking raw blocks in reach | `nether.md` | skeptic, explorer |
 | 4 | Kiln glass, one furnace without fuel | `nether.md` | skeptic, explorer |
-| 5 | Salted glass (ocean), concrete powder sets in place | `copper_and_concrete.md`, vote A | purist, skeptic |
-| 6 | **Bell** (changed): a misted bell ages the copper block it stands on; on a chest or barrel, misted and sunbaked bells work through a stack per pulse. No pane ages copper | `copper_and_concrete.md`, vote B | purist, engineer |
+| 5 | Salted glass (ocean), concrete powder sets in place | `copper_and_concrete.md`, concrete row | purist, skeptic |
+| 6 | Salted glass, copper in reach ages one stage per pulse, least aged first. Copper bulbs are left alone. No bell | `copper_and_concrete.md`, copper row | purist, skeptic |
 | 7 | Salted glass, Tide: Conduit Power under water within 16 blocks | `explorer.md` | explorer |
 | 8 | Weathering: wet and dry pressed, cobblestone to gravel to sand | `gremlin.md` | gremlin |
 | 9 | Blue ice: cold and dry pressed, ice to packed ice | `blue_ice.md` | gremlin, engineer |

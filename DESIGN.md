@@ -1,6 +1,6 @@
-# Dawnglass 0.3
+# Dawnglass 0.4
 
-0.1 is everything outside the sections "New in 0.2" and "New in 0.3". Its rules and pace don't change.
+0.1 is everything outside the sections "New in 0.2" to "New in 0.4". Its rules and pace don't change.
 
 Leave a glass pane somewhere overnight, and it brings that place's climate home.
 
@@ -129,6 +129,116 @@ Skeptic: `BreakItTests`. Lead: the texts.
 
 ```java
 DawnglassBlockEntity.climateAtDawn(Level, BlockPos)   // GlassClimate; CLEAR when the pane would learn nothing here
+```
+
+## New in 0.4
+
+Chosen by the council (`council/0.4/VERDICT.md`). Panes hung before 0.4 do exactly what they did, with one exception: old misted
+panes also put out fire.
+
+**The mark.** `placed_since_0_4` is a true/false property of the pane, false by default, true when a player places it in 0.4. It
+is never on the item. A pane that learns keeps its value. Only marked panes learn new climates, show the morning wind, work
+pressed on a block, or change spawners.
+
+**Four new climates.** Learned once, at a dawn, by a marked clear pane, and only where the 0.3 climates give nothing:
+
+| Climate (id) | Where, checked in this order | Sky |
+|---|---|---|
+| `kilned` | where water evaporates: the Nether | not needed |
+| `hushed` | the deep dark biome | not needed |
+| `stilled` | biomes tagged `is_end` | open |
+| `salted` | biomes tagged `is_ocean` | open |
+
+A dimension with no clock of its own (the Nether) uses the Overworld's dawns, for new climates only. Signs work as in 0.3.
+
+| Climate | What it does | Comparator |
+|---|---|---|
+| kilned, a furnace, blast furnace or smoker right in front | if it is out, can cook and has room, it burns for a pulse. No flicker between pulses. Its own fuel is never used up for this, and while that burns the pane waits | 15 while it heats |
+| kilned, anything else in front | bakes the nearest block in the usual reach that is in the block tag `dawnglass:bakes`: cobblestone, cobbled deepslate, sand, red sand, clay. The result is the furnace recipe's | 15 if it changed one |
+| salted | sets all concrete powder in reach at once, and ages the least aged unwaxed copper in reach by one stage, nearest first. Both halves of doors and double chests together; open chests wait. Bulbs, waxed copper and statues are left alone | 15 if a block changed |
+| salted | gives Conduit Power for 13 seconds to players whose eyes are under water within 16 blocks, through walls | never |
+| hushed | no monster spawns naturally within 16 blocks in any direction, through walls. Spawners, raids, patrols, eggs, wardens and visitors are untouched | 0 |
+| stilled | blocks in reach get no random tick. Fluids, scheduled ticks, bone meal and blocks outside the reach are untouched | 0 |
+
+"Within 16 blocks" means at most 16 on each axis.
+
+**Pressed.** A pane is pressed on a block that is right in front of its copper side. Both panes must be marked. Either does the step.
+
+| Pressed on the same block | Becomes |
+|---|---|
+| wet and dry | cobblestone to gravel, gravel to sand |
+| cold and dry | ice to packed ice |
+
+| One marked pane pressed on a spawner of | cold | wet | dry | clear |
+|---|---|---|---|---|
+| skeleton, stray, bogged, parched | stray | bogged | parched | skeleton |
+| zombie, husk, drowned | nothing | drowned | husk | zombie |
+
+The change lasts through spawns and reloads. Trial spawners and other mobs are untouched. A clear pane's comparator stays 0.
+
+**Firebreak.** Every 20 ticks a wet pane puts out fire in its reach, or touching a block it reaches, if rain could put it out and
+fire spread is on there; and burning players in its reach. Free, so never a signal. Netherrack fire, soul fire, campfires and mobs burn on.
+
+**Morning wind.** A marked clear pane under open sky whose first dawn gives nothing looks for the nearest place with a 0.3
+climate within 2048 blocks: rings 64 blocks apart, first match wins, once per placed pane, at most 64 points a tick for the whole
+server. Until the next dawn, pale mist drifts off the glass that way. Saved with the pane.
+
+**Floor glass.** `facing` gains `up`. Sneak and use an upright pane with both hands empty: it lies down, copper side up, in the top
+two pixels of its block. Again, and it stands up facing you. Whoever stands there is lifted. Reach is the same cube, upwards.
+
+**Casement.** A pane (keeps its climate) and a copper trapdoor. Placed like a pane, upright or hung flat, never on the floor. Opens by
+hand or redstone.
+Closed, it is a pane in every way, learning included, and always counts as marked. Open: no pulse, no part in any climate, no
+learning, comparator 0, and you can pass. It keeps rain out either way.
+
+**Open frames.** Shears trim a pane's frame and picture; again puts them back. Two trimmed panes side by side, same facing and
+plane, show no frame between them. Only the look changes. The shared edges are worked out in the client's model: the block
+state gains one property, `trimmed`. It drops an ordinary pane.
+
+**Fits the wall.** Vanilla glass panes and bars in line with an upright pane reach out and touch its frame. A vanilla pane already
+there does so at its next update.
+
+**Rinse.** One filled pane alone in the crafting grid gives a clear one.
+
+**Tooltips.** Short by default, plus "Hold Shift for more". Holding Shift shows the extra uses. All texts are in `en_us.json`.
+
+### Waves
+
+1. New climates and their jobs, the mark, pressed, firebreak, spawners, fits the wall, rinse, tooltips.
+2. Floor glass, casement, open frames, morning wind.
+3. Everyone breaks someone else's work.
+
+### Owners in 0.4
+
+The tables below still hold, plus:
+
+| Owner | New files |
+|---|---|
+| explorer | `world/HushGlass.java`, `gametest/HushTests.java`; wave 2: `core`-free part of the wind in `world/MorningWind.java`, `gametest/WindTests.java` |
+| engineer | `world/StillGlass.java`, `mixin/*`, `gametest/StillTests.java`, `gametest/WallTests.java`; wave 2: `core/Rings.java`, `client/*` (trimmed model) |
+| gremlin | `world/SpawnerGlass.java`, `gametest/PressedTests.java` |
+| skeptic | `world/KilnGlass.java`, `world/TideGlass.java`, `gametest/KilnTests.java`, `gametest/TideTests.java` |
+| purist | every new resource except lang; wave 2: `block/CasementBlock.java`, `gametest/CasementTests.java` |
+| lead | `dawnglass.mixins.json`, `META-INF/accesstransformer.cfg` |
+
+```java
+enum Climate { CLEAR, COLD, WET, DRY, KILNED, SALTED, HUSHED, STILLED;   // of(...) unchanged
+    static Climate ofPlace(boolean waterEvaporates, boolean deepDark, boolean end, boolean ocean, boolean openSky) }
+enum Side { ..., UP }                                      // dy = 1; Reach mirrors DOWN
+// block (explorer)
+DawnglassBlock.PLACED_SINCE_0_4                            // BooleanProperty "placed_since_0_4"
+DawnglassBlock.isAtWork(BlockState)                        // a pane holding a climate, and not an open casement
+DawnglassBlockEntity.climateAtDawn(Level, BlockPos)        // same signature; reads the mark from the block
+// each pulse, on the server: marked panes, clear ones included, ask SpawnerGlass first; filled ones then ClimateEffects.pulse
+SpawnerGlass.press(ServerLevel, BlockPos pane, Direction front, Climate)          // boolean, changed the spawner (gremlin)
+ClimateEffects.putOutFire(ServerLevel, BlockPos pane, Direction front)            // void; every 20 ticks, wet panes (gremlin)
+StillGlass.hold(ServerLevel, BlockPos) / release(ServerLevel, BlockPos)           // on load or learning / on removal or unload (engineer)
+StillGlass.holds(ServerLevel, BlockPos target)                                    // boolean, asked by the mixin
+// package-private in ClimateEffects, for the other classes in world (gremlin)
+record Touched(BlockPos pos, BlockState state); static List<Touched> touched(ServerLevel, BlockPos pane, Direction front);
+static void change(ServerLevel, BlockPos, BlockState); static BlockState stateAt(ServerLevel, BlockPos)
+KilnGlass.pulse(ServerLevel, BlockPos pane, Direction front, List<Touched> reach) // boolean, called by ClimateEffects (skeptic)
+TideGlass.pulse(ServerLevel, BlockPos pane)                                       // void, called by ClimateEffects (skeptic)
 ```
 
 ## Known limits

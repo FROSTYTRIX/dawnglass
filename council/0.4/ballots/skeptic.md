@@ -3,6 +3,7 @@
 | # | Idea | Vote | Reason |
 |---|---|---|---|
 | 2 | Still glass | SHIP | Vanilla has nothing that holds ice by a lamp or a sapling as a bush, and the text now promises only what it does |
+| 6 | Bell, as the ballot words it | NO | The frozen text drops the bell, and both its authors did too, so there is no final rule to build. This is no vote on copper from the salted pane, where I can't vote |
 | 7 | Tide | SHIP | Working underwater without counting potions is a real job, and 16 blocks covers a whole site |
 | 8 | Weathering | SHIP | Sand and gravel go into every block of concrete, and this makes them while you're away |
 | 9 | Blue ice | SHIP | 9 ice for a blue ice instead of 81 makes an ice road a project, not a punishment |

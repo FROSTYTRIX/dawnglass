@@ -1,9 +1,13 @@
 # Explorer's ballot for 0.4
 
+Row 6: the second BALLOT.md describes a bell, but the frozen `copper_and_concrete.md` says the bell is gone and copper is a row
+of the salted pane. So there is a vote for each. If both could pass, I'd take the pane.
+
 | # | Idea | Vote | Reason |
 |---|---|---|---|
 | 5 | Concrete sets in place | SHIP | It removes a chore from every concrete wall, and nothing in vanilla does. |
-| 6 | Copper ages evenly | SHIP | The only way to age a finished roof on purpose. Wax protects the rest, but the tooltip must warn about it. |
+| 6 | Bell, as the ballot has it | SHIP | It ages only the block you put it on, and a barrel of copper or powder a stack at a time. |
+| 6 | Copper row of the salted pane, as the frozen text has it | SHIP | The only way to age a finished roof on purpose. Wax and the tooltip protect the rest. |
 | 8 | Weathering | SHIP | Sand and gravel that never run out, from a cobblestone generator, for two trips. |
 | 9 | Blue ice | SHIP | Ice roads become a project of hours instead of days, and 9 for 1 still leaves work to do. |
 | 10 | Weathered Spawners | SHIP | A second life for the dungeon near the base. With the clear pane as a way back, trying is free. |
@@ -25,6 +29,6 @@
 6. 10, Weathered Spawners
 7. 9, Blue ice
 8. 15, Open Frames
-9. 6, copper ages evenly
+9. 6, copper, in either form
 10. 11, Firebreak
 11. 17, Rinse
