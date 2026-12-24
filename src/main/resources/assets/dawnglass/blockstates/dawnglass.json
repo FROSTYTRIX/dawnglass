@@ -1,202 +1,498 @@
 {
   "variants": {
-    "climate=clear,facing=north": {
+    "climate=clear,facing=north,trimmed=false": {
       "model": "dawnglass:block/dawnglass_clear"
     },
-    "climate=clear,facing=east": {
+    "climate=clear,facing=north,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_clear",
+      "frame": "dawnglass:block/trimmed"
+    },
+    "climate=clear,facing=east,trimmed=false": {
       "model": "dawnglass:block/dawnglass_clear",
       "y": 90
     },
-    "climate=clear,facing=south": {
+    "climate=clear,facing=east,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_clear",
+      "frame": "dawnglass:block/trimmed",
+      "y": 90
+    },
+    "climate=clear,facing=south,trimmed=false": {
       "model": "dawnglass:block/dawnglass_clear",
       "y": 180
     },
-    "climate=clear,facing=west": {
+    "climate=clear,facing=south,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_clear",
+      "frame": "dawnglass:block/trimmed",
+      "y": 180
+    },
+    "climate=clear,facing=west,trimmed=false": {
       "model": "dawnglass:block/dawnglass_clear",
       "y": 270
     },
-    "climate=clear,facing=down": {
+    "climate=clear,facing=west,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_clear",
+      "frame": "dawnglass:block/trimmed",
+      "y": 270
+    },
+    "climate=clear,facing=down,trimmed=false": {
       "model": "dawnglass:block/dawnglass_clear",
       "x": 90,
       "y": 180
     },
-    "climate=clear,facing=up": {
+    "climate=clear,facing=down,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_clear",
+      "frame": "dawnglass:block/trimmed",
+      "x": 90,
+      "y": 180
+    },
+    "climate=clear,facing=up,trimmed=false": {
       "model": "dawnglass:block/dawnglass_clear_floor",
       "x": 270,
       "y": 180
     },
-    "climate=cold,facing=north": {
+    "climate=clear,facing=up,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/floor/glass_clear",
+      "frame": "dawnglass:block/trimmed/floor",
+      "x": 270,
+      "y": 180
+    },
+    "climate=cold,facing=north,trimmed=false": {
       "model": "dawnglass:block/dawnglass_cold"
     },
-    "climate=cold,facing=east": {
+    "climate=cold,facing=north,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_cold",
+      "frame": "dawnglass:block/trimmed"
+    },
+    "climate=cold,facing=east,trimmed=false": {
       "model": "dawnglass:block/dawnglass_cold",
       "y": 90
     },
-    "climate=cold,facing=south": {
+    "climate=cold,facing=east,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_cold",
+      "frame": "dawnglass:block/trimmed",
+      "y": 90
+    },
+    "climate=cold,facing=south,trimmed=false": {
       "model": "dawnglass:block/dawnglass_cold",
       "y": 180
     },
-    "climate=cold,facing=west": {
+    "climate=cold,facing=south,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_cold",
+      "frame": "dawnglass:block/trimmed",
+      "y": 180
+    },
+    "climate=cold,facing=west,trimmed=false": {
       "model": "dawnglass:block/dawnglass_cold",
       "y": 270
     },
-    "climate=cold,facing=down": {
+    "climate=cold,facing=west,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_cold",
+      "frame": "dawnglass:block/trimmed",
+      "y": 270
+    },
+    "climate=cold,facing=down,trimmed=false": {
       "model": "dawnglass:block/dawnglass_cold",
       "x": 90,
       "y": 180
     },
-    "climate=cold,facing=up": {
+    "climate=cold,facing=down,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_cold",
+      "frame": "dawnglass:block/trimmed",
+      "x": 90,
+      "y": 180
+    },
+    "climate=cold,facing=up,trimmed=false": {
       "model": "dawnglass:block/dawnglass_cold_floor",
       "x": 270,
       "y": 180
     },
-    "climate=wet,facing=north": {
+    "climate=cold,facing=up,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/floor/glass_cold",
+      "frame": "dawnglass:block/trimmed/floor",
+      "x": 270,
+      "y": 180
+    },
+    "climate=wet,facing=north,trimmed=false": {
       "model": "dawnglass:block/dawnglass_wet"
     },
-    "climate=wet,facing=east": {
+    "climate=wet,facing=north,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_wet",
+      "frame": "dawnglass:block/trimmed"
+    },
+    "climate=wet,facing=east,trimmed=false": {
       "model": "dawnglass:block/dawnglass_wet",
       "y": 90
     },
-    "climate=wet,facing=south": {
+    "climate=wet,facing=east,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_wet",
+      "frame": "dawnglass:block/trimmed",
+      "y": 90
+    },
+    "climate=wet,facing=south,trimmed=false": {
       "model": "dawnglass:block/dawnglass_wet",
       "y": 180
     },
-    "climate=wet,facing=west": {
+    "climate=wet,facing=south,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_wet",
+      "frame": "dawnglass:block/trimmed",
+      "y": 180
+    },
+    "climate=wet,facing=west,trimmed=false": {
       "model": "dawnglass:block/dawnglass_wet",
       "y": 270
     },
-    "climate=wet,facing=down": {
+    "climate=wet,facing=west,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_wet",
+      "frame": "dawnglass:block/trimmed",
+      "y": 270
+    },
+    "climate=wet,facing=down,trimmed=false": {
       "model": "dawnglass:block/dawnglass_wet",
       "x": 90,
       "y": 180
     },
-    "climate=wet,facing=up": {
+    "climate=wet,facing=down,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_wet",
+      "frame": "dawnglass:block/trimmed",
+      "x": 90,
+      "y": 180
+    },
+    "climate=wet,facing=up,trimmed=false": {
       "model": "dawnglass:block/dawnglass_wet_floor",
       "x": 270,
       "y": 180
     },
-    "climate=dry,facing=north": {
+    "climate=wet,facing=up,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/floor/glass_wet",
+      "frame": "dawnglass:block/trimmed/floor",
+      "x": 270,
+      "y": 180
+    },
+    "climate=dry,facing=north,trimmed=false": {
       "model": "dawnglass:block/dawnglass_dry"
     },
-    "climate=dry,facing=east": {
+    "climate=dry,facing=north,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_dry",
+      "frame": "dawnglass:block/trimmed"
+    },
+    "climate=dry,facing=east,trimmed=false": {
       "model": "dawnglass:block/dawnglass_dry",
       "y": 90
     },
-    "climate=dry,facing=south": {
+    "climate=dry,facing=east,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_dry",
+      "frame": "dawnglass:block/trimmed",
+      "y": 90
+    },
+    "climate=dry,facing=south,trimmed=false": {
       "model": "dawnglass:block/dawnglass_dry",
       "y": 180
     },
-    "climate=dry,facing=west": {
+    "climate=dry,facing=south,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_dry",
+      "frame": "dawnglass:block/trimmed",
+      "y": 180
+    },
+    "climate=dry,facing=west,trimmed=false": {
       "model": "dawnglass:block/dawnglass_dry",
       "y": 270
     },
-    "climate=dry,facing=down": {
+    "climate=dry,facing=west,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_dry",
+      "frame": "dawnglass:block/trimmed",
+      "y": 270
+    },
+    "climate=dry,facing=down,trimmed=false": {
       "model": "dawnglass:block/dawnglass_dry",
       "x": 90,
       "y": 180
     },
-    "climate=dry,facing=up": {
+    "climate=dry,facing=down,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_dry",
+      "frame": "dawnglass:block/trimmed",
+      "x": 90,
+      "y": 180
+    },
+    "climate=dry,facing=up,trimmed=false": {
       "model": "dawnglass:block/dawnglass_dry_floor",
       "x": 270,
       "y": 180
     },
-    "climate=kilned,facing=north": {
+    "climate=dry,facing=up,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/floor/glass_dry",
+      "frame": "dawnglass:block/trimmed/floor",
+      "x": 270,
+      "y": 180
+    },
+    "climate=kilned,facing=north,trimmed=false": {
       "model": "dawnglass:block/dawnglass_kilned"
     },
-    "climate=kilned,facing=east": {
+    "climate=kilned,facing=north,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_kilned",
+      "frame": "dawnglass:block/trimmed"
+    },
+    "climate=kilned,facing=east,trimmed=false": {
       "model": "dawnglass:block/dawnglass_kilned",
       "y": 90
     },
-    "climate=kilned,facing=south": {
+    "climate=kilned,facing=east,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_kilned",
+      "frame": "dawnglass:block/trimmed",
+      "y": 90
+    },
+    "climate=kilned,facing=south,trimmed=false": {
       "model": "dawnglass:block/dawnglass_kilned",
       "y": 180
     },
-    "climate=kilned,facing=west": {
+    "climate=kilned,facing=south,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_kilned",
+      "frame": "dawnglass:block/trimmed",
+      "y": 180
+    },
+    "climate=kilned,facing=west,trimmed=false": {
       "model": "dawnglass:block/dawnglass_kilned",
       "y": 270
     },
-    "climate=kilned,facing=down": {
+    "climate=kilned,facing=west,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_kilned",
+      "frame": "dawnglass:block/trimmed",
+      "y": 270
+    },
+    "climate=kilned,facing=down,trimmed=false": {
       "model": "dawnglass:block/dawnglass_kilned",
       "x": 90,
       "y": 180
     },
-    "climate=kilned,facing=up": {
+    "climate=kilned,facing=down,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_kilned",
+      "frame": "dawnglass:block/trimmed",
+      "x": 90,
+      "y": 180
+    },
+    "climate=kilned,facing=up,trimmed=false": {
       "model": "dawnglass:block/dawnglass_kilned_floor",
       "x": 270,
       "y": 180
     },
-    "climate=salted,facing=north": {
+    "climate=kilned,facing=up,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/floor/glass_kilned",
+      "frame": "dawnglass:block/trimmed/floor",
+      "x": 270,
+      "y": 180
+    },
+    "climate=salted,facing=north,trimmed=false": {
       "model": "dawnglass:block/dawnglass_salted"
     },
-    "climate=salted,facing=east": {
+    "climate=salted,facing=north,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_salted",
+      "frame": "dawnglass:block/trimmed"
+    },
+    "climate=salted,facing=east,trimmed=false": {
       "model": "dawnglass:block/dawnglass_salted",
       "y": 90
     },
-    "climate=salted,facing=south": {
+    "climate=salted,facing=east,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_salted",
+      "frame": "dawnglass:block/trimmed",
+      "y": 90
+    },
+    "climate=salted,facing=south,trimmed=false": {
       "model": "dawnglass:block/dawnglass_salted",
       "y": 180
     },
-    "climate=salted,facing=west": {
+    "climate=salted,facing=south,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_salted",
+      "frame": "dawnglass:block/trimmed",
+      "y": 180
+    },
+    "climate=salted,facing=west,trimmed=false": {
       "model": "dawnglass:block/dawnglass_salted",
       "y": 270
     },
-    "climate=salted,facing=down": {
+    "climate=salted,facing=west,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_salted",
+      "frame": "dawnglass:block/trimmed",
+      "y": 270
+    },
+    "climate=salted,facing=down,trimmed=false": {
       "model": "dawnglass:block/dawnglass_salted",
       "x": 90,
       "y": 180
     },
-    "climate=salted,facing=up": {
+    "climate=salted,facing=down,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_salted",
+      "frame": "dawnglass:block/trimmed",
+      "x": 90,
+      "y": 180
+    },
+    "climate=salted,facing=up,trimmed=false": {
       "model": "dawnglass:block/dawnglass_salted_floor",
       "x": 270,
       "y": 180
     },
-    "climate=hushed,facing=north": {
+    "climate=salted,facing=up,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/floor/glass_salted",
+      "frame": "dawnglass:block/trimmed/floor",
+      "x": 270,
+      "y": 180
+    },
+    "climate=hushed,facing=north,trimmed=false": {
       "model": "dawnglass:block/dawnglass_hushed"
     },
-    "climate=hushed,facing=east": {
+    "climate=hushed,facing=north,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_hushed",
+      "frame": "dawnglass:block/trimmed"
+    },
+    "climate=hushed,facing=east,trimmed=false": {
       "model": "dawnglass:block/dawnglass_hushed",
       "y": 90
     },
-    "climate=hushed,facing=south": {
+    "climate=hushed,facing=east,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_hushed",
+      "frame": "dawnglass:block/trimmed",
+      "y": 90
+    },
+    "climate=hushed,facing=south,trimmed=false": {
       "model": "dawnglass:block/dawnglass_hushed",
       "y": 180
     },
-    "climate=hushed,facing=west": {
+    "climate=hushed,facing=south,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_hushed",
+      "frame": "dawnglass:block/trimmed",
+      "y": 180
+    },
+    "climate=hushed,facing=west,trimmed=false": {
       "model": "dawnglass:block/dawnglass_hushed",
       "y": 270
     },
-    "climate=hushed,facing=down": {
+    "climate=hushed,facing=west,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_hushed",
+      "frame": "dawnglass:block/trimmed",
+      "y": 270
+    },
+    "climate=hushed,facing=down,trimmed=false": {
       "model": "dawnglass:block/dawnglass_hushed",
       "x": 90,
       "y": 180
     },
-    "climate=hushed,facing=up": {
+    "climate=hushed,facing=down,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_hushed",
+      "frame": "dawnglass:block/trimmed",
+      "x": 90,
+      "y": 180
+    },
+    "climate=hushed,facing=up,trimmed=false": {
       "model": "dawnglass:block/dawnglass_hushed_floor",
       "x": 270,
       "y": 180
     },
-    "climate=stilled,facing=north": {
+    "climate=hushed,facing=up,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/floor/glass_hushed",
+      "frame": "dawnglass:block/trimmed/floor",
+      "x": 270,
+      "y": 180
+    },
+    "climate=stilled,facing=north,trimmed=false": {
       "model": "dawnglass:block/dawnglass_stilled"
     },
-    "climate=stilled,facing=east": {
+    "climate=stilled,facing=north,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_stilled",
+      "frame": "dawnglass:block/trimmed"
+    },
+    "climate=stilled,facing=east,trimmed=false": {
       "model": "dawnglass:block/dawnglass_stilled",
       "y": 90
     },
-    "climate=stilled,facing=south": {
+    "climate=stilled,facing=east,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_stilled",
+      "frame": "dawnglass:block/trimmed",
+      "y": 90
+    },
+    "climate=stilled,facing=south,trimmed=false": {
       "model": "dawnglass:block/dawnglass_stilled",
       "y": 180
     },
-    "climate=stilled,facing=west": {
+    "climate=stilled,facing=south,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_stilled",
+      "frame": "dawnglass:block/trimmed",
+      "y": 180
+    },
+    "climate=stilled,facing=west,trimmed=false": {
       "model": "dawnglass:block/dawnglass_stilled",
       "y": 270
     },
-    "climate=stilled,facing=down": {
+    "climate=stilled,facing=west,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_stilled",
+      "frame": "dawnglass:block/trimmed",
+      "y": 270
+    },
+    "climate=stilled,facing=down,trimmed=false": {
       "model": "dawnglass:block/dawnglass_stilled",
       "x": 90,
       "y": 180
     },
-    "climate=stilled,facing=up": {
+    "climate=stilled,facing=down,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/glass_stilled",
+      "frame": "dawnglass:block/trimmed",
+      "x": 90,
+      "y": 180
+    },
+    "climate=stilled,facing=up,trimmed=false": {
       "model": "dawnglass:block/dawnglass_stilled_floor",
+      "x": 270,
+      "y": 180
+    },
+    "climate=stilled,facing=up,trimmed=true": {
+      "type": "dawnglass:trimmed",
+      "glass": "dawnglass:block/trimmed/floor/glass_stilled",
+      "frame": "dawnglass:block/trimmed/floor",
       "x": 270,
       "y": 180
     }

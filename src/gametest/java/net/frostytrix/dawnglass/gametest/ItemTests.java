@@ -3,6 +3,7 @@ package net.frostytrix.dawnglass.gametest;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -41,6 +42,9 @@ final class ItemTests {
     private static final BlockPos FLOOR = new BlockPos(5, 0, 5);
     private static final BlockPos PANE = FLOOR.above();
     private static final String TEXT = "block.dawnglass.dawnglass";
+    private static final String CASEMENT_TEXT = "block.dawnglass.casement";
+    /** What only a pane can do: a casement never lies on the floor and is never trimmed. */
+    private static final Set<String> PANE_ONLY = Set.of(TEXT + ".floor", TEXT + ".trim");
 
     private ItemTests() {
     }
@@ -147,28 +151,39 @@ final class ItemTests {
             case STILLED -> List.of("stilled.hint", "reach");
         };
         List<String> more = !shift ? List.of("shift") : switch (climate) {
-            case CLEAR -> List.of("clear.more");
-            case COLD -> List.of("cold.more", "cold.pressed", "cold.frogs", "spawner", "flat", "signal", "side_by_side");
-            case WET -> List.of("wet.more", "wet.pressed", "spawner", "flat", "signal", "side_by_side");
-            case DRY -> List.of("dry.more", "dry.pressed", "dry.frogs", "spawner", "flat", "signal", "side_by_side");
-            case KILNED -> List.of("kilned.more", "flat", "signal", "side_by_side");
-            case SALTED -> List.of("salted.more", "flat", "signal", "side_by_side");
-            case HUSHED -> List.of("hushed.more");
-            case STILLED -> List.of("stilled.more", "flat");
+            case CLEAR -> List.of("clear.more", "clear.spawner", "clear.wind", "trim");
+            case COLD -> List.of("cold.more", "cold.pressed", "cold.frogs", "cold.spawner", "flat", "floor", "trim", "signal", "side_by_side");
+            case WET -> List.of("wet.more", "wet.pressed", "wet.spawner", "flat", "floor", "trim", "signal", "side_by_side");
+            case DRY -> List.of("dry.more", "dry.pressed", "dry.frogs", "dry.spawner", "flat", "floor", "trim", "signal", "side_by_side");
+            case KILNED -> List.of("kilned.more", "flat", "floor", "trim", "signal");
+            case SALTED -> List.of("salted.more", "flat", "floor", "trim", "signal", "side_by_side");
+            case HUSHED -> List.of("hushed.more", "trim");
+            case STILLED -> List.of("stilled.more", "flat", "floor", "trim");
         };
-        List<String> expected = Stream.concat(always.stream(), more.stream()).map(key -> TEXT + "." + key).toList();
-        helper.assertValueEqual(tooltipKeys(helper, climate, shift), expected, "tooltip lines");
+        List<String> pane = Stream.concat(always.stream(), more.stream()).map(key -> TEXT + "." + key).toList();
+        assertTooltip(helper, DawnglassItem.of(climate), shift, pane);
+
+        // A casement says how it opens right after the hint, then what its pane says.
+        List<String> casement = new ArrayList<>(pane);
+        casement.removeAll(PANE_ONLY);
+        casement.add(1, CASEMENT_TEXT + ".opens");
+        assertTooltip(helper, casement(climate), shift, casement);
         helper.succeed();
+    }
+
+    private static void assertTooltip(GameTestHelper helper, ItemStack stack, boolean shift, List<String> expected) {
+        helper.assertValueEqual(tooltipKeys(helper, stack, shift), expected, "tooltip lines of " + stack);
     }
 
     /** A missing text would show its raw key to the player, and one nothing asks for is a leftover. */
     private static void textsMatchTheLanguageFile(GameTestHelper helper) {
         Set<String> asked = new TreeSet<>();
         for (GlassClimate climate : GlassClimate.values()) {
-            ItemStack stack = DawnglassItem.of(climate);
-            asked.add(key(stack.getItem().getName(stack)));
-            asked.addAll(tooltipKeys(helper, climate, false));
-            asked.addAll(tooltipKeys(helper, climate, true));
+            for (ItemStack stack : List.of(DawnglassItem.of(climate), casement(climate))) {
+                asked.add(key(stack.getItem().getName(stack)));
+                asked.addAll(tooltipKeys(helper, stack, false));
+                asked.addAll(tooltipKeys(helper, stack, true));
+            }
         }
         Map<String, String> texts = englishTexts();
         helper.assertValueEqual(new TreeSet<>(texts.keySet()), asked, "keys in en_us.json");
@@ -176,11 +191,15 @@ final class ItemTests {
         helper.succeed();
     }
 
+    private static ItemStack casement(GlassClimate climate) {
+        return DawnglassItem.of(ModContent.CASEMENT_ITEM.get(), climate);
+    }
+
     /** The keys of our own lines, in order, from the tooltip a player sees. */
-    private static List<String> tooltipKeys(GameTestHelper helper, GlassClimate climate, boolean shift) {
-        return DawnglassItem.of(climate).getTooltipLines(Item.TooltipContext.of(helper.getLevel()), null, new Flag(shift)).stream()
+    private static List<String> tooltipKeys(GameTestHelper helper, ItemStack stack, boolean shift) {
+        return stack.getTooltipLines(Item.TooltipContext.of(helper.getLevel()), null, new Flag(shift)).stream()
                 .map(ItemTests::key)
-                .filter(key -> key.startsWith(TEXT + "."))
+                .filter(key -> key.startsWith("block.dawnglass."))
                 .toList();
     }
 

@@ -2,6 +2,7 @@ package net.frostytrix.dawnglass;
 
 import java.util.function.Supplier;
 
+import net.frostytrix.dawnglass.block.CasementBlock;
 import net.frostytrix.dawnglass.block.GlassClimate;
 import net.frostytrix.dawnglass.block.DawnglassBlock;
 import net.frostytrix.dawnglass.block.DawnglassBlockEntity;
@@ -10,6 +11,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
@@ -24,17 +26,27 @@ public final class ModContent {
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, Dawnglass.MOD_ID);
 
     public static final DeferredBlock<DawnglassBlock> DAWNGLASS = BLOCKS.registerBlock("dawnglass",
-            DawnglassBlock::new,
-            properties -> properties.strength(0.3F).sound(SoundType.GLASS).noOcclusion().pushReaction(PushReaction.IMMOVEABLE));
+            DawnglassBlock::new, ModContent::glass);
+
+    public static final DeferredBlock<CasementBlock> CASEMENT = BLOCKS.registerBlock("casement",
+            CasementBlock::new, ModContent::glass);
 
     public static final DeferredItem<DawnglassItem> DAWNGLASS_ITEM = ITEMS.registerItem("dawnglass",
             properties -> new DawnglassItem(DAWNGLASS.get(), properties.useBlockDescriptionPrefix()));
 
+    public static final DeferredItem<DawnglassItem> CASEMENT_ITEM = ITEMS.registerItem("casement",
+            properties -> new DawnglassItem(CASEMENT.get(), properties.useBlockDescriptionPrefix()));
+
     public static final Supplier<BlockEntityType<DawnglassBlockEntity>> DAWNGLASS_ENTITY =
             BLOCK_ENTITIES.register("dawnglass",
-                    () -> new BlockEntityType<>(DawnglassBlockEntity::new, DAWNGLASS.get()));
+                    () -> new BlockEntityType<>(DawnglassBlockEntity::new, DAWNGLASS.get(), CASEMENT.get()));
 
     private ModContent() {
+    }
+
+    private static BlockBehaviour.Properties glass(BlockBehaviour.Properties properties) {
+        return properties.strength(0.3F).sound(SoundType.GLASS).noOcclusion().pushReaction(PushReaction.IMMOVEABLE)
+                .isValidSpawn((state, level, pos, type) -> false);
     }
 
     static void register(IEventBus modBus) {
@@ -48,6 +60,9 @@ public final class ModContent {
         if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
             for (GlassClimate climate : GlassClimate.values()) {
                 event.accept(DawnglassItem.of(climate));
+            }
+            for (GlassClimate climate : GlassClimate.values()) {
+                event.accept(DawnglassItem.of(CASEMENT_ITEM.get(), climate));
             }
         }
     }

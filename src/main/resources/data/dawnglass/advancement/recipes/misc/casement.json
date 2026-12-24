@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_dawnglass": {
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnglass:dawnglass"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "dawnglass:casement"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_dawnglass"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "dawnglass:casement"
+    ]
+  }
+}

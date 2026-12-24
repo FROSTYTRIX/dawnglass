@@ -27,7 +27,7 @@ public class DawnglassItem extends BlockItem {
         return of(ModContent.DAWNGLASS_ITEM.get(), climate);
     }
 
-    static ItemStack of(ItemLike item, GlassClimate climate) {
+    public static ItemStack of(ItemLike item, GlassClimate climate) {
         ItemStack stack = new ItemStack(item);
         if (climate != GlassClimate.CLEAR) {
             stack.set(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY.with(DawnglassBlock.CLIMATE, climate));
@@ -57,6 +57,10 @@ public class DawnglassItem extends BlockItem {
         GlassClimate climate = climateOf(stack);
         String name = climate.getSerializedName();
         lines.accept(line(name + ".hint"));
+        boolean casement = getBlock() instanceof CasementBlock;
+        if (casement) {
+            lines.accept(gray(getDescriptionId() + ".opens"));
+        }
         if (climate == GlassClimate.CLEAR) {
             lines.accept(line("clear.signs"));
             lines.accept(line("clear.several"));
@@ -74,20 +78,40 @@ public class DawnglassItem extends BlockItem {
             if (climate != GlassClimate.WET) {
                 lines.accept(line(name + ".frogs"));
             }
-            lines.accept(line("spawner"));
+            lines.accept(line(name + ".spawner"));
         }
-        if (climate == GlassClimate.CLEAR || climate == GlassClimate.HUSHED) {
+        if (climate == GlassClimate.CLEAR) {
+            lines.accept(line(name + ".spawner"));
+            lines.accept(line("clear.wind"));
+            if (!casement) {
+                lines.accept(line("trim"));
+            }
             return;
         }
-        lines.accept(line("flat"));
-        // A stilled pane changes nothing, so it gives no signal, and more of them do no more.
-        if (climate != GlassClimate.STILLED) {
+        if (climate != GlassClimate.HUSHED) {
+            lines.accept(line("flat"));
+        }
+        if (!casement) {
+            if (climate != GlassClimate.HUSHED) {
+                lines.accept(line("floor"));
+            }
+            lines.accept(line("trim"));
+        }
+        // Hushed and stilled panes change nothing, so they give no signal, and more of them do no more.
+        if (climate != GlassClimate.HUSHED && climate != GlassClimate.STILLED) {
             lines.accept(line("signal"));
-            lines.accept(line("side_by_side"));
+            // Not said of kilned panes: several bake faster, but a furnace gains nothing.
+            if (climate != GlassClimate.KILNED) {
+                lines.accept(line("side_by_side"));
+            }
         }
     }
 
     private static Component line(String key) {
-        return Component.translatable(TEXTS + key).withStyle(ChatFormatting.GRAY);
+        return gray(TEXTS + key);
+    }
+
+    private static Component gray(String key) {
+        return Component.translatable(key).withStyle(ChatFormatting.GRAY);
     }
 }

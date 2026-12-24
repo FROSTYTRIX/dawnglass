@@ -181,12 +181,17 @@ fire spread is on there; and burning players in its reach. Free, so never a sign
 
 **Morning wind.** A marked clear pane under open sky whose first dawn gives nothing looks for the nearest place with a 0.3
 climate within 2048 blocks: rings 64 blocks apart, first match wins, once per placed pane, at most 64 points a tick for the whole
-server. Until the next dawn, pale mist drifts off the glass that way. Saved with the pane.
+server. Until the next dawn, pale mist drifts off the glass that way. Saved with the pane. The search asks
+the world generator from the top of the world, judges snow at sea level, skips places outside the world border, and never loads a
+chunk. An open casement keeps its first dawn for when it is closed.
 
 **Floor glass.** `facing` gains `up`. Sneak and use an upright pane with both hands empty: it lies down, copper side up, in the top
-two pixels of its block. Again, and it stands up facing you. Whoever stands there is lifted. Reach is the same cube, upwards.
+two pixels of its block. Again, and it stands up facing you. Whoever stands there is lifted, and if someone wouldn't fit under
+the ceiling the pane doesn't turn. Nothing spawns on it, as on vanilla's glass. Reach is the same cube, upwards.
 
-**Casement.** A pane (keeps its climate) and a copper trapdoor. Placed like a pane, upright or hung flat, never on the floor. Opens by
+**Casement.** A pane (keeps its climate) and a copper trapdoor. Placed like a pane, upright or hung flat, never on the floor. Hung flat, it opens
+against the wall it was placed on, or else against the side you look towards, like a trapdoor; `hinge` saves that side, and an
+upright one always saves `north`. Opens by
 hand or redstone.
 Closed, it is a pane in every way, learning included, and always counts as marked. Open: no pulse, no part in any climate, no
 learning, comparator 0, and you can pass. It keeps rain out either way.
@@ -203,7 +208,11 @@ there does so at its next update.
 **Tooltips.** Short by default, plus "Hold Shift for more". Holding Shift shows the extra uses. All texts are in `en_us.json`.
 
 **Limits.** Hushed glass doesn't stop phantoms, which vanilla spawns another way, high above players under open sky · a frozen
-ocean gives cold where it snows at that exact spot and salted elsewhere · stilled glass lets lava's random ticks through on purpose.
+ocean gives cold where it snows at that exact spot and salted elsewhere · stilled glass lets lava's random ticks through on purpose ·
+mirroring a structure doesn't mirror the side an upright casement opens to. · clicking a recipe in
+the book picks panes by item, not by climate: rinse may place a clear one and give nothing, and a casement takes the first pane it
+finds, so look at the result or place the pane by hand · a casement can't be turned back into a pane · a resource pack that
+repaints only the ordinary pane doesn't change trimmed ones, which have their own textures.
 
 ### Waves
 

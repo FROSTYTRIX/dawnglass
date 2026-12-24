@@ -1,0 +1,63 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "#front",
+    "post": "dawnglass:block/dawnglass_post",
+    "rail": "dawnglass:block/dawnglass_rail",
+    "front": "dawnglass:block/dawnglass_frame",
+    "back": "dawnglass:block/dawnglass_frame_back"
+  },
+  "elements": [
+    {
+      "from": [
+        2,
+        0,
+        7
+      ],
+      "to": [
+        14,
+        2,
+        9
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            2,
+            14,
+            14,
+            16
+          ],
+          "texture": "#front"
+        },
+        "south": {
+          "uv": [
+            2,
+            14,
+            14,
+            16
+          ],
+          "texture": "#back"
+        },
+        "up": {
+          "uv": [
+            2,
+            0,
+            14,
+            2
+          ],
+          "texture": "#rail"
+        },
+        "down": {
+          "uv": [
+            2,
+            2,
+            14,
+            0
+          ],
+          "texture": "#rail",
+          "cullface": "down"
+        }
+      }
+    }
+  ]
+}

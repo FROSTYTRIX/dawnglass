@@ -36,16 +36,50 @@ Any world with a frosted pane will do; creative is fine.
 | 13. Put a comparator against a working pane, and run redstone dust to a lamp a few blocks away. Right beside a frosted pane, the lamp's own light would stop it | The lamp is on while blocks change and goes out when the pane has nothing left to do |
 | 14. Light a small pond (or it freezes), hang the frosted pane by it, and let a tadpole grow up there. It takes 20 minutes, less with slimeballs | A cold frog, green, even in a warm biome |
 
+## New in 0.4: a tour in creative
+
+New world in creative, any seed. Search "dawnglass" in the inventory: eight panes and eight casements. A pane placed by hand counts
+as new; panes from a 0.3 world stay as they were until you break and place them again. "Pressed" means the block is right in front
+of the copper side.
+
+| Do | You should see |
+|---|---|
+| 1. Hold Shift over a pane in the inventory | The short tooltip grows into the full list of its uses |
+| 2. Hang a kilned pane against the side of a furnace, copper side to the furnace, and put raw iron in it | It burns with no fuel, and a comparator on the pane reads 15 |
+| 3. Point another at a cobblestone wall | It turns to stone, one block every 5 seconds. It can't be undone |
+| 4. Point a salted pane at concrete powder, then at copper | All the powder sets at once. The copper ages one block at a time, evenly |
+| 5. Hang a salted pane under water, switch to survival and swim near it | You breathe, see and dig as with a conduit, within 16 blocks |
+| 6. Hang a hushed pane in a dark room, in survival, at night | No monster appears within 16 blocks. Phantoms still can |
+| 7. Put ice beside a lamp in front of a stilled pane | It doesn't melt. Take the pane down, and it does |
+| 8. Press a misted and a sunbaked pane on the same cobblestone, from two sides | Gravel, then sand |
+| 9. Press a frosted and a sunbaked pane on ice | Packed ice |
+| 10. Set fire to planks in front of a misted pane | The fire goes out within a second. Netherrack keeps burning |
+| 11. Press a frosted pane on a skeleton spawner, then a clear one | The mob in the cage becomes a stray, then a skeleton again |
+| 12. Craft a pane with a copper trapdoor, hang the casement in a wall and use it | It swings open and its climate stops. A lever does the same |
+| 13. Sneak and use an upright pane with both hands empty | It lies down level with the floor. Again, and it stands up |
+| 14. Use shears on nine panes in a 3 by 3 square | One big window with one frame |
+| 15. Put vanilla glass panes beside an upright pane | They reach out and touch its frame |
+| 16. Craft with one filled pane alone | A clear pane |
+| 17. In plains or a forest, leave a clear pane under open sky until morning | Pale mist drifts off it towards the nearest snowy, swampy or scorching place, for that morning only |
+
+The four new climates are learned in the Nether, on an ocean, in the deep dark and in the End: hang a clear pane there and wait
+for a morning. The Nether goes by the Overworld's mornings, and the Nether and the deep dark need no sky.
+
 ## What was tested
 
-- **Rules:** 113 unit tests on climates, dawn, reach and pulse.
-- **Mechanics:** 124 game tests on a real server, all passing, including a chunk unloaded over a dawn, a full inventory, two
+- **Rules:** 184 unit tests on climates, dawn, reach, pulse, search rings and window frames.
+- **Mechanics:** 353 game tests on a real server, all passing, including a chunk unloaded over a dawn, a full inventory, two
   players on one pane and one cauldron, explosions, pistons, the world's top and bottom, and the clock turned back.
 - **New in 0.2:** panes hung flat, the signal through a real comparator and across a chunk unload, a pane switching itself with a
   piston, and frogs under cold, dry, both, wet and no panes.
 - **New in 0.3:** what a clear pane shows matches what it learns, at the snow line, at a biome border, under a leaf, under water,
   at the top and bottom of the world, and at night in the rain. Nothing shows in the Nether or the End. In the client, flakes,
   drips and dust were filmed landing on clear panes.
+- **New in 0.4:** every row of every table in the design has a test, and each part was attacked by someone who didn't write it.
+  That found four real defects, all fixed: slow blast furnaces, heat running out between pulses, a floor pane pushing heads into a
+  low ceiling, and monsters spawning on floor glass. In the client: all eight panes with their particles, upright, flat and in the
+  floor; a furnace, a cobblestone wall and concrete powder at work; casements open and shut; trimmed windows of every shape; glass
+  panes touching the frame; and the morning mist after a real dawn.
 - **In the client:** flat panes from below, above and inside a room, with their particles; textures front and back, icons, a wall with both panes running for 1600 ticks, a pane left waiting
   across a real quit and reopen, and both climates collected on this seed's own terrain. No errors from the mod and no
   missing textures in the log. The scenes were set up with commands.
@@ -53,6 +87,11 @@ Any world with a frosted pane will do; creative is fine.
   both saw the pool freeze, and both saw a clear pane learn a swamp at dawn.
 - **Cost, measured on an Apple M5:** a pulse takes about 0.01 ms for a finished pane and 0.24 ms with 40 panes around one
   cauldron. 200 panes would add about 0.03 ms to each 50 ms tick, or 0.5 ms if all were crowded like that.
+- **An old world:** a small world made with 0.3.0 was opened in 0.4. Six panes kept their climate and direction through a dawn,
+  did none of the new jobs, and old clear panes from a chest stacked with new ones.
+- **Cost of 0.4, same machine:** a world without stilled glass pays about 5 ns per random tick, and a base with 25 stilled panes
+  about 3 µs per random tick near them. A hushed pane costs 0.1 to 1.5 µs per monster spawn attempt. The morning search takes 0.24 ms
+  a tick for about 3 seconds, once per placed pane.
 
 ## What nobody tested
 
@@ -60,6 +99,7 @@ Any world with a frosted pane will do; creative is fine.
   a row.
 - **Two players far apart.** Two real clients shared one world on one machine, so no real lag. Breaking a pane was only tested
   with mock players.
+- **The 0.4 tour by hand.** The scenes were set up with commands, and the clicks came from scripts or mock players.
 - **The 0.2 steps by hand.** Sneaking to hang a pane was only done by scripts, and tadpoles were set one tick short of
   growing up.
 - **How it feels:** whether a new player understands the signs on a clear pane; whether 5 seconds is too slow, whether snow indoors gets annoying, whether the tooltips are enough.

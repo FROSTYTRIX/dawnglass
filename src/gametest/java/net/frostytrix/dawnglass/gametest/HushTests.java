@@ -1,7 +1,12 @@
 package net.frostytrix.dawnglass.gametest;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+
 import net.frostytrix.dawnglass.ModContent;
 import net.frostytrix.dawnglass.block.DawnglassBlock;
+import net.frostytrix.dawnglass.block.DawnglassBlockEntity;
 import net.frostytrix.dawnglass.block.GlassClimate;
 import net.frostytrix.dawnglass.world.HushGlass;
 import net.minecraft.core.BlockPos;
@@ -12,28 +17,63 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
 import net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck.Result;
 
 /**
  * Where a hushed pane stops monsters. The tests ask the event vanilla fires for each spawn, because waiting for real spawns
- * would be left to chance. They run alone and take their pane down, as it reaches into the rooms around.
+ * would be left to chance. They run alone and take their pane down, as it reaches into the rooms around. The rooms of earlier
+ * tests stay as they were left, so each test first takes down the hushed panes there.
  */
 final class HushTests {
     private static final BlockPos PANE = new BlockPos(5, 3, 5);
     private static final int RANGE = HushGlass.RANGE;
+    /** The tests look up to one block out of range, and a pane that far again could still reach that place. */
+    private static final int CLEARED = 2 * RANGE + 1;
 
     private HushTests() {
     }
 
     static void addTo(TestIndex index) {
-        index.alone("hushed_pane_stops_monsters_in_range", HushTests::stopsMonstersInRange, 20);
-        index.alone("hushed_pane_works_through_walls", HushTests::worksThroughWalls, 20);
-        index.alone("hushed_pane_leaves_other_spawns_alone", HushTests::leavesOtherSpawnsAlone, 20);
-        index.alone("only_a_hushed_pane_hushes", HushTests::onlyAHushedPaneHushes, 20);
+        index.alone("hushed_pane_stops_monsters_in_range", withoutOthers(HushTests::stopsMonstersInRange), 20);
+        index.alone("hushed_pane_works_through_walls", withoutOthers(HushTests::worksThroughWalls), 20);
+        index.alone("hushed_pane_leaves_other_spawns_alone", withoutOthers(HushTests::leavesOtherSpawnsAlone), 20);
+        index.alone("only_a_hushed_pane_hushes", withoutOthers(HushTests::onlyAHushedPaneHushes), 20);
+    }
+
+    private static Consumer<GameTestHelper> withoutOthers(Consumer<GameTestHelper> test) {
+        return helper -> {
+            takeDownOthers(helper);
+            test.accept(helper);
+        };
+    }
+
+    /** Looks at the loaded chunks only, like the glass itself. */
+    private static void takeDownOthers(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        AABB cleared = new AABB(helper.absolutePos(PANE)).inflate(CLEARED);
+        List<BlockPos> others = new ArrayList<>();
+        ChunkPos.rangeClosed(ChunkPos.containing(BlockPos.containing(cleared.getMinPosition())),
+                ChunkPos.containing(BlockPos.containing(cleared.getMaxPosition()))).forEach(pos -> {
+                    LevelChunk chunk = level.getChunkSource().getChunkNow(pos.x(), pos.z());
+                    if (chunk != null) {
+                        chunk.getBlockEntities().values().stream()
+                                .filter(entity -> entity instanceof DawnglassBlockEntity
+                                        && entity.getBlockState().getValue(DawnglassBlock.CLIMATE) == GlassClimate.HUSHED)
+                                .map(BlockEntity::getBlockPos)
+                                .filter(pane -> cleared.contains(Vec3.atCenterOf(pane)))
+                                .forEach(others::add);
+                    }
+                });
+        others.forEach(pane -> level.removeBlock(pane, false));
     }
 
     /** At most 16 blocks away on each axis, whichever way the pane faces. */

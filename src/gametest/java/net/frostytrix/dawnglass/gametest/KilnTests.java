@@ -31,6 +31,8 @@ final class KilnTests {
     private static final int RESULT = 2;
     /** Long enough for every pane to have pulsed once. */
     private static final int A_PULSE = Pulse.PERIOD + 5;
+    /** What a pane gives at each pulse: two pulses' worth, so that one can be missed. */
+    private static final int HEAT = 2 * Pulse.PERIOD + 1;
 
     private KilnTests() {
     }
@@ -126,7 +128,7 @@ final class KilnTests {
                 .thenSucceed();
     }
 
-    /** One item takes two pulses of heat, and ends in the middle of one. */
+    /** The work ends with heat left over. It burns out and lights no coal. */
     private static void goesOutWhenDone(GameTestHelper helper) {
         furnace(helper, Blocks.FURNACE, new ItemStack(Items.RAW_IRON), ItemStack.EMPTY);
         hang(helper, PANE, FRONT);
@@ -134,7 +136,7 @@ final class KilnTests {
                 .thenWaitUntil(() -> assertLit(helper, true))
                 .thenExecute(() -> at(helper).setItem(FUEL, new ItemStack(Items.COAL, 5)))
                 .thenWaitUntil(() -> helper.assertTrue(at(helper).getItem(RESULT).is(Items.IRON_INGOT), "The iron isn't done yet"))
-                .thenExecuteAfter(A_PULSE + 5, () -> {
+                .thenExecuteAfter(HEAT + 5, () -> {
                     assertLit(helper, false);
                     helper.assertValueEqual(at(helper).litTimeRemaining, 0, "heat left");
                     helper.assertValueEqual(at(helper).getItem(FUEL).getCount(), 5, "coal left");
@@ -168,7 +170,7 @@ final class KilnTests {
                 .thenExecuteAfter(2 * Pulse.PERIOD, () -> { })
                 .thenExecuteFor(Pulse.PERIOD, () -> {
                     assertLit(helper, true);
-                    helper.assertTrue(at(helper).litTimeRemaining <= Pulse.PERIOD + 1, "Two panes should not add up their heat");
+                    helper.assertTrue(at(helper).litTimeRemaining <= HEAT, "Two panes should not add up their heat");
                     helper.assertTrue(isWorking(helper, PANE) != isWorking(helper, SECOND_PANE), "Exactly one pane should work");
                 })
                 .thenSucceed();

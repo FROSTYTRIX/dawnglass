@@ -1,0 +1,38 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "entries": [
+        {
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "dawnglass:casement",
+                "state": {
+                  "climate": "clear"
+                }
+              },
+              "name": "dawnglass:casement"
+            },
+            {
+              "type": "minecraft:item",
+              "modifier": {
+                "type": "minecraft:copy_state",
+                "block": "dawnglass:casement",
+                "properties": [
+                  "climate"
+                ]
+              },
+              "name": "dawnglass:casement"
+            }
+          ]
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "dawnglass:blocks/casement"
+}

@@ -1,7 +1,6 @@
 package net.frostytrix.dawnglass.world;
 
 import java.util.List;
-import java.util.Optional;
 
 import net.frostytrix.dawnglass.Dawnglass;
 import net.frostytrix.dawnglass.core.Pulse;
@@ -11,9 +10,12 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.AbstractCookingRecipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.block.AbstractFurnaceBlock;
@@ -31,10 +33,12 @@ public final class KilnGlass {
     public static final TagKey<Block> BAKES = TagKey.create(Registries.BLOCK, Dawnglass.id("bakes"));
 
     /**
-     * One tick longer than a pulse. A furnace goes out, or takes its own fuel, in the tick its heat reaches 0, so at
-     * least 1 must be left when the next pulse comes.
+     * Enough for two pulses and one tick more. A furnace goes out, or takes its own fuel, in the tick its heat reaches 0.
+     * The next pulse can be missed when another pane heated the furnace and is gone, or come late after a reload.
      */
-    private static final int HEAT = Pulse.PERIOD + 1;
+    private static final int HEAT = 2 * Pulse.PERIOD + 1;
+    /** What a pane finds of its own heat at its next pulse. */
+    private static final int HEAT_AFTER_A_PULSE = HEAT - Pulse.PERIOD;
 
     private static final int INPUT = 0;
     private static final int RESULT = 2;
@@ -59,13 +63,16 @@ public final class KilnGlass {
     // Furnaces
 
     private static boolean heat(ServerLevel level, Touched block, AbstractFurnaceBlockEntity furnace) {
-        int left = furnace.litTimeRemaining;
-        // While its own fuel lasts until the next pulse, the pane waits. Any later, and the furnace would take another piece.
-        if (left > Pulse.PERIOD || isHeatedByAnotherPane(furnace) || !canCook(level, furnace)) {
+        if (furnace.litTimeRemaining > leftWhenThePaneSteps(furnace)) {
+            return false;
+        }
+        AbstractCookingRecipe recipe = nextRecipe(level, furnace);
+        if (recipe == null) {
             return false;
         }
         furnace.litTimeRemaining = HEAT;
         furnace.litTotalTime = HEAT;
+        setSpeed(level, furnace, recipe);
         level.blockEntityChanged(block.pos());
         // The furnace only updates this when it lights or goes out by itself.
         if (!block.state().getValue(AbstractFurnaceBlock.LIT)) {
@@ -74,26 +81,45 @@ public final class KilnGlass {
         return true;
     }
 
-    /** A pane's own heat is down to its last tick at its next pulse. More than that comes from another pane. */
-    private static boolean isHeatedByAnotherPane(AbstractFurnaceBlockEntity furnace) {
-        return furnace.litTotalTime == HEAT && furnace.litTimeRemaining > 1;
+    /**
+     * With more left than this, the pane waits. Heat above it that a pane gave comes from another pane. The furnace's own
+     * fuel is taken over earlier, or it would light another piece if the next pulse came late.
+     */
+    private static int leftWhenThePaneSteps(AbstractFurnaceBlockEntity furnace) {
+        return furnace.litTotalTime == HEAT ? HEAT_AFTER_A_PULSE : 2 * Pulse.PERIOD;
     }
 
-    /** Vanilla's own check is private: something to cook, and room for what comes out. */
-    private static boolean canCook(ServerLevel level, AbstractFurnaceBlockEntity furnace) {
+    /**
+     * Blast furnaces and smokers cook twice as fast, but a furnace only works out its speed when it lights fuel. This does
+     * the same as if it had lit coal, and keeps the progress made so far.
+     */
+    private static void setSpeed(ServerLevel level, AbstractFurnaceBlockEntity furnace, AbstractCookingRecipe recipe) {
+        float speed = furnace.getSpeedMultiplier(level, new ItemStack(Items.COAL));
+        if (speed <= 0 || speed == furnace.speedMultiplier) {
+            return;
+        }
+        float done = furnace.cookingTotalTime > 0 ? (float) furnace.cookingTimer / furnace.cookingTotalTime : 0;
+        furnace.speedMultiplier = speed;
+        furnace.cookingTotalTime = Mth.ceil(recipe.cookingTime() / speed);
+        furnace.cookingTimer = Mth.ceil(done * furnace.cookingTotalTime);
+    }
+
+    /** What the furnace would cook next, or null if it can't. Vanilla's own check is private. */
+    private static @Nullable AbstractCookingRecipe nextRecipe(ServerLevel level, AbstractFurnaceBlockEntity furnace) {
         RecipeType<? extends AbstractCookingRecipe> type = recipesOf(furnace);
         ItemStack input = furnace.getItem(INPUT);
         if (type == null || input.isEmpty()) {
-            return false;
+            return null;
         }
-        ItemStack cooked = cook(level, type, input).orElse(ItemStack.EMPTY);
-        if (cooked.isEmpty()) {
-            return false;
-        }
+        AbstractCookingRecipe recipe = recipeFor(level, type, input);
+        return recipe != null && hasRoomFor(furnace, recipe.assemble(new SingleRecipeInput(input))) ? recipe : null;
+    }
+
+    private static boolean hasRoomFor(AbstractFurnaceBlockEntity furnace, ItemStack cooked) {
         ItemStack waiting = furnace.getItem(RESULT);
-        return waiting.isEmpty()
+        return !cooked.isEmpty() && (waiting.isEmpty()
                 || ItemStack.isSameItemSameComponents(waiting, cooked)
-                && waiting.getCount() + cooked.getCount() <= Math.min(furnace.getMaxStackSize(), cooked.getMaxStackSize());
+                && waiting.getCount() + cooked.getCount() <= Math.min(furnace.getMaxStackSize(), cooked.getMaxStackSize()));
     }
 
     /** Null for another mod's furnace: there is no telling what it cooks. */
@@ -126,12 +152,13 @@ public final class KilnGlass {
         if (stack.isEmpty()) {
             return null;
         }
-        ItemStack baked = cook(level, RecipeType.SMELTING, stack).orElse(ItemStack.EMPTY);
+        AbstractCookingRecipe recipe = recipeFor(level, RecipeType.SMELTING, stack);
+        ItemStack baked = recipe == null ? ItemStack.EMPTY : recipe.assemble(new SingleRecipeInput(stack));
         return baked.getItem() instanceof BlockItem item && item.getBlock() != raw.getBlock() ? item.getBlock() : null;
     }
 
-    private static <T extends AbstractCookingRecipe> Optional<ItemStack> cook(ServerLevel level, RecipeType<T> type, ItemStack stack) {
-        SingleRecipeInput input = new SingleRecipeInput(stack);
-        return level.recipeAccess().getRecipeFor(type, input, level).map(recipe -> recipe.value().assemble(input));
+    private static <T extends AbstractCookingRecipe> @Nullable T recipeFor(
+            ServerLevel level, RecipeType<T> type, ItemStack stack) {
+        return level.recipeAccess().getRecipeFor(type, new SingleRecipeInput(stack), level).map(RecipeHolder::value).orElse(null);
     }
 }

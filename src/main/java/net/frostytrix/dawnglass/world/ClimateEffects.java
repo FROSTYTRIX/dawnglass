@@ -63,7 +63,8 @@ public final class ClimateEffects {
      * Returns whether a block changed: farmland is watered on top of that, for free, and doesn't count.
      */
     public static boolean pulse(ServerLevel level, BlockPos pane, Direction front, Climate climate) {
-        if (climate == Climate.CLEAR) {
+        // These change nothing, so there is no need to work out what they reach.
+        if (climate == Climate.CLEAR || climate == Climate.HUSHED || climate == Climate.STILLED) {
             return false;
         }
         List<Touched> reach = touched(level, pane, front);

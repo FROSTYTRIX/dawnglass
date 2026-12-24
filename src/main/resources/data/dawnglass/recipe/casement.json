@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_transmute",
+  "category": "redstone",
+  "input": "dawnglass:dawnglass",
+  "material": "minecraft:copper_trapdoor",
+  "result": {
+    "id": "dawnglass:casement"
+  }
+}

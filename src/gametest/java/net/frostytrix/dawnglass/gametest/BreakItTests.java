@@ -4,16 +4,19 @@ import java.util.List;
 import java.util.function.Function;
 
 import net.frostytrix.dawnglass.ModContent;
-import net.frostytrix.dawnglass.block.GlassClimate;
 import net.frostytrix.dawnglass.block.DawnglassBlock;
 import net.frostytrix.dawnglass.block.DawnglassBlockEntity;
 import net.frostytrix.dawnglass.block.DawnglassItem;
+import net.frostytrix.dawnglass.block.GlassClimate;
 import net.frostytrix.dawnglass.core.Climate;
 import net.frostytrix.dawnglass.world.ClimateEffects;
+import net.frostytrix.dawnglass.world.SpawnerGlass;
+import net.frostytrix.dawnglass.world.StillGlass;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -23,8 +26,12 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.commands.FillBiomeCommand;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.frog.Frog;
 import net.minecraft.world.entity.animal.frog.FrogVariant;
 import net.minecraft.world.entity.animal.frog.FrogVariants;
@@ -33,6 +40,8 @@ import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.vehicle.minecart.MinecartSpawner;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.BlockItemStateProperties;
@@ -40,27 +49,42 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.SpawnData;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.ComparatorBlock;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.LightningRodBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.ComparatorBlockEntity;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
+import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.ChestType;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
 
 /** Attacks on the rules in DESIGN.md: what happens when the world, or a second player, interferes. */
 final class BreakItTests {
     /** Longer than one pulse, so a pane that checks for dawn only when it pulses still gets its chance. */
     private static final int SETTLE = 120;
     private static final int TWO_PULSES = 210;
+    /** No neighbour is told, so nothing looks into the next chunk. */
+    private static final int QUIETLY = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
     private static final long EVENING = 23_000;
     private static final long NEXT_MORNING = 24_500;
@@ -119,6 +143,24 @@ final class BreakItTests {
         index.alone("break_sign_world_bottom", BreakItTests::signWorldBottom, 400);
         index.alone("break_sign_under_water", BreakItTests::signUnderWater, 400);
         index.test("break_sign_nether_and_end", BreakItTests::signNetherAndEnd, 100);
+
+        index.alone("break_pane_of_0_3_by_the_sea", BreakItTests::paneSavedByThirdVersion, 800);
+        index.alone("break_learning_over_chunk_unload", BreakItTests::learningOverChunkUnload, 20_000);
+        index.alone("break_learning_in_the_real_end", BreakItTests::learningInTheEnd, 20_000);
+        index.test("break_marked_pane_full_inventory", BreakItTests::markedPaneFullInventory, 20);
+        index.alone("break_wet_and_salted_on_one_wall", BreakItTests::wetAndSaltedOnOneWall, 900);
+        index.test("break_two_still_panes_one_removed", BreakItTests::twoStillPanesOneRemoved, 100);
+        index.test("break_still_pane_replaced", BreakItTests::stillPaneReplaced, 100);
+        index.alone("break_hush_over_chunk_edge", BreakItTests::hushOverChunkEdge, 20_000);
+        index.test("break_spawner_minecart", BreakItTests::spawnerMinecart, 20);
+        index.test("break_copper_chest_half_unloaded", BreakItTests::copperChestHalfUnloaded, 200);
+        index.test("break_copper_chest_two_players", BreakItTests::copperChestTwoPlayers, 20);
+        index.test("break_powered_copper_doors_age", BreakItTests::poweredCopperDoorsAge, 60);
+        index.test("break_struck_lightning_rod_ages", BreakItTests::struckLightningRodAges, 60);
+        index.test("break_fire_beside_unloaded_chunk", BreakItTests::fireBesideUnloadedChunk, 200);
+        index.test("break_two_burning_players", BreakItTests::twoBurningPlayers, 20);
+        index.test("break_pressed_pair_fed_by_piston", BreakItTests::pressedPairFedByPiston, 1_200);
+        index.test("break_pressed_pair_in_one_tick", BreakItTests::pressedPairInOneTick, 20);
     }
 
     // ---- Time ----
@@ -925,6 +967,459 @@ final class BreakItTests {
         helper.succeed();
     }
 
+    // ---- 0.4: learning and the mark ----
+
+    /** Saved without the mark, it must stay clear by the sea. Broken and hung again, it is a new pane and learns. */
+    private static void paneSavedByThirdVersion(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        CollectingTests.prepare(helper, Biomes.OCEAN);
+        CompoundTag properties = new CompoundTag();
+        properties.putString("climate", "clear");
+        properties.putString("facing", "south");
+        CompoundTag savedState = new CompoundTag();
+        savedState.putString("id", "dawnglass:dawnglass");
+        savedState.put("properties", properties);
+        BlockState old = NbtUtils.readBlockState(level.registryAccess().lookupOrThrow(Registries.BLOCK), savedState);
+        helper.assertValueEqual(old, pane(GlassClimate.CLEAR, Direction.SOUTH), "block state saved by 0.3");
+
+        BlockPos pos = helper.absolutePos(LEFT);
+        CompoundTag saved = new CompoundTag();
+        saved.putString("id", "dawnglass:dawnglass");
+        saved.putInt("x", pos.getX());
+        saved.putInt("y", pos.getY());
+        saved.putInt("z", pos.getZ());
+        saved.putLong("placed_at", CollectingTests.TODAY);
+        saved.putBoolean("working", false);
+        helper.setBlock(LEFT, old);
+        BlockEntity loaded = BlockEntity.loadStatic(pos, old, saved, level.registryAccess());
+        helper.assertTrue(loaded instanceof DawnglassBlockEntity, "the pane saved by 0.3 could not be loaded");
+        level.setBlockEntity(loaded);
+        placeClear(helper, RIGHT);
+
+        helper.startSequence()
+                .thenExecuteAfter(CollectingTests.A_WHILE, () -> helper.setTime(CollectingTests.TOMORROW))
+                .thenWaitUntil(() -> assertClimate(helper, RIGHT, GlassClimate.SALTED))
+                .thenExecuteAfter(SETTLE, () -> {
+                    assertClimate(helper, LEFT, GlassClimate.CLEAR);
+                    helper.setBlock(LEFT, Blocks.AIR);
+                    placeClear(helper, LEFT);
+                })
+                .thenExecuteAfter(CollectingTests.A_WHILE, () -> helper.setTime(CollectingTests.TOMORROW + 24_000))
+                .thenWaitUntil(() -> assertClimate(helper, LEFT, GlassClimate.SALTED))
+                .thenSucceed();
+    }
+
+    /** The mark and a changed spawner both have to come back with the chunk. */
+    private static void learningOverChunkUnload(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos pos = farMiddle(helper, 192);
+        BlockPos spawner = pos.offset(3, 0, 0);
+        BlockPos presser = spawner.south();
+        ChunkPos chunk = ChunkPos.containing(pos);
+        BlockEntity[] before = new BlockEntity[1];
+        level.setChunkForced(chunk.x(), chunk.z(), true);
+        helper.startSequence()
+                .thenWaitUntil(() -> assertTicking(helper, pos, "before the unload"))
+                .thenExecute(() -> {
+                    fillBiome(helper, Biomes.OCEAN, pos.offset(-4, -4, -4), pos.offset(4, 4, 4));
+                    helper.setTime(EVENING);
+                    level.setBlockAndUpdate(pos, marked(GlassClimate.CLEAR, Direction.NORTH));
+                    level.setBlockAndUpdate(spawner, Blocks.SPAWNER.defaultBlockState());
+                    ((SpawnerBlockEntity) level.getBlockEntity(spawner)).setEntityId(EntityTypes.SKELETON, level.getRandom());
+                    level.setBlockAndUpdate(presser, marked(GlassClimate.COLD, Direction.NORTH));
+                })
+                .thenWaitUntil(() -> assertSpawns(helper, spawner, EntityTypes.STRAY))
+                .thenExecute(() -> level.setBlockAndUpdate(presser, Blocks.AIR.defaultBlockState()))
+                .thenExecuteAfter(5, () -> {
+                    before[0] = level.getBlockEntity(pos);
+                    helper.assertTrue(((DawnglassBlockEntity) before[0]).placedAt() != null, "the pane never ticked before the unload");
+                    level.setChunkForced(chunk.x(), chunk.z(), false);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(!level.hasChunk(chunk.x(), chunk.z()) && before[0].isRemoved(),
+                        "the test server never unloaded the chunk, so this test proves nothing"))
+                .thenExecute(() -> {
+                    helper.setTime(NEXT_MORNING);
+                    level.setChunkForced(chunk.x(), chunk.z(), true);
+                })
+                .thenWaitUntil(() -> assertTicking(helper, pos, "after the reload"))
+                .thenWaitUntil(() -> helper.assertValueEqual(level.getBlockState(pos), marked(GlassClimate.SALTED, Direction.NORTH),
+                        "the pane after a dawn spent unloaded"))
+                .thenExecute(() -> {
+                    assertSpawns(helper, spawner, EntityTypes.STRAY);
+                    level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+                    level.setBlockAndUpdate(spawner, Blocks.AIR.defaultBlockState());
+                    level.setChunkForced(chunk.x(), chunk.z(), false);
+                })
+                .thenSucceed();
+    }
+
+    /** The End has a sky and a clock of its own. The Overworld's stays where it is. */
+    private static void learningInTheEnd(GameTestHelper helper) {
+        ServerLevel end = helper.getLevel().getServer().getLevel(Level.END);
+        helper.assertTrue(end != null, "the test server has no End, so this test proves nothing");
+        BlockPos fresh = new BlockPos(6, 200, 8);
+        BlockPos old = new BlockPos(10, 200, 8);
+        helper.setTime(CollectingTests.TODAY);
+        setEndTime(end, CollectingTests.TODAY);
+        end.setChunkForced(0, 0, true);
+        for (int x = -1; x <= 1; x++) {
+            for (int z = -1; z <= 1; z++) {
+                end.getChunk(x, z);
+            }
+        }
+        end.setBlockAndUpdate(fresh, marked(GlassClimate.CLEAR, Direction.NORTH));
+        end.setBlockAndUpdate(old, pane(GlassClimate.CLEAR, Direction.NORTH));
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    for (BlockPos pos : List.of(fresh, old)) {
+                        helper.assertTrue(end.getBlockEntity(pos) instanceof DawnglassBlockEntity pane && pane.placedAt() != null,
+                                "the panes never ticked in the End");
+                    }
+                })
+                .thenWaitUntil(() -> helper.assertValueEqual(DawnglassBlockEntity.climateAtDawn(end, fresh), GlassClimate.STILLED,
+                        "sign in the End"))
+                .thenExecuteAfter(CollectingTests.A_WHILE, () -> {
+                    helper.assertValueEqual(end.getBlockState(fresh).getValue(DawnglassBlock.CLIMATE), GlassClimate.CLEAR,
+                            "climate before dawn");
+                    setEndTime(end, CollectingTests.TOMORROW);
+                })
+                .thenWaitUntil(() -> helper.assertValueEqual(end.getBlockState(fresh).getValue(DawnglassBlock.CLIMATE),
+                        GlassClimate.STILLED, "climate after a dawn in the End"))
+                .thenExecuteAfter(CollectingTests.A_WHILE, () -> {
+                    helper.assertValueEqual(end.getBlockState(old).getValue(DawnglassBlock.CLIMATE), GlassClimate.CLEAR,
+                            "climate of the old pane");
+                    end.setBlockAndUpdate(fresh, Blocks.AIR.defaultBlockState());
+                    end.setBlockAndUpdate(old, Blocks.AIR.defaultBlockState());
+                    end.setChunkForced(0, 0, false);
+                })
+                .thenSucceed();
+    }
+
+    /** With one slot left for them, a pane hung before 0.4 and one hung since must share it. */
+    private static void markedPaneFullInventory(GameTestHelper helper) {
+        Inventory inventory = helper.makeMockPlayer(GameType.SURVIVAL).getInventory();
+        for (int slot = 0; slot < Inventory.INVENTORY_SIZE; slot++) {
+            inventory.setItem(slot, new ItemStack(Items.DIRT, 64));
+        }
+        inventory.setItem(0, ItemStack.EMPTY);
+        for (BlockState broken : List.of(pane(GlassClimate.COLD, Direction.NORTH), marked(GlassClimate.COLD, Direction.EAST))) {
+            for (ItemStack drop : Block.getDrops(broken, helper.getLevel(), helper.absolutePos(LEFT), null)) {
+                helper.assertTrue(inventory.add(drop), "a pane didn't join the stack");
+            }
+        }
+        helper.assertValueEqual(inventory.getItem(0).getCount(), 2, "cold panes in the one slot");
+        helper.succeed();
+    }
+
+    // ---- 0.4: still and hush ----
+
+    /** Each does its own job in the shared reach, and each has its own signal. */
+    private static void wetAndSaltedOnOneWall(GameTestHelper helper) {
+        BlockPos wet = new BlockPos(4, 2, 5);
+        BlockPos salted = new BlockPos(5, 2, 5);
+        BlockPos cauldron = new BlockPos(4, 1, 3);
+        BlockPos powder = new BlockPos(5, 1, 3);
+        helper.setBlock(cauldron, Blocks.CAULDRON);
+        helper.setBlock(powder, Blocks.CONCRETE_POWDER.pick(DyeColor.WHITE));
+        helper.setBlock(wet, marked(GlassClimate.WET, Direction.NORTH));
+        helper.setBlock(salted, marked(GlassClimate.SALTED, Direction.NORTH));
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    helper.assertBlockPresent(Blocks.CONCRETE.pick(DyeColor.WHITE), powder);
+                    helper.assertBlockState(cauldron, water(3));
+                })
+                .thenExecuteAfter(TWO_PULSES, () -> {
+                    helper.assertBlockState(cauldron, water(3));
+                    helper.assertFalse(isWorking(helper, wet), "the wet pane signals with nothing left to do");
+                    helper.assertFalse(isWorking(helper, salted), "the salted pane signals with nothing left to do");
+                })
+                .thenSucceed();
+    }
+
+    private static void twoStillPanesOneRemoved(GameTestHelper helper) {
+        hang(helper, LEFT, GlassClimate.STILLED, Direction.EAST);
+        hang(helper, RIGHT, GlassClimate.STILLED, Direction.WEST);
+        helper.runAfterDelay(5, () -> {
+            assertHeld(helper, true, "between two still panes");
+            helper.setBlock(LEFT, Blocks.AIR);
+            assertHeld(helper, true, "with the right pane left");
+            helper.setBlock(RIGHT, Blocks.AIR);
+            assertHeld(helper, false, "with both panes gone");
+            hang(helper, LEFT, GlassClimate.STILLED, Direction.EAST);
+            helper.runAfterDelay(5, () -> {
+                assertHeld(helper, true, "with one pane hung again");
+                helper.succeed();
+            });
+        });
+    }
+
+    /** By another climate, by a block, and by something that writes into the chunk without telling the pane. */
+    private static void stillPaneReplaced(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos pos = helper.absolutePos(LEFT);
+        BlockState still = pane(GlassClimate.STILLED, Direction.EAST);
+        // Gone before the game ever called its onLoad.
+        level.setBlockAndUpdate(pos, still);
+        level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+        helper.runAfterDelay(5, () -> {
+            assertHeld(helper, false, "by a pane that was gone within a tick");
+            level.setBlockAndUpdate(pos, still);
+            helper.runAfterDelay(5, () -> {
+                assertHeld(helper, true, "by the pane");
+                level.setBlockAndUpdate(pos, pane(GlassClimate.WET, Direction.EAST));
+                assertHeld(helper, false, "by a wet pane in its place");
+                level.setBlockAndUpdate(pos, still);
+                assertHeld(helper, true, "by the pane set still again");
+                level.setBlockAndUpdate(pos, still.setValue(DawnglassBlock.FACING, Direction.WEST));
+                assertHeld(helper, false, "by a pane turned away");
+                level.setBlockAndUpdate(pos, still);
+
+                LevelChunkSection section = level.getChunkAt(pos).getSection(level.getSectionIndex(pos.getY()));
+                section.setBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15, Blocks.GLASS.defaultBlockState());
+                assertHeld(helper, false, "by glass written over the pane");
+                section.setBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15, still);
+                level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+                assertHeld(helper, false, "by a stone in its place");
+                helper.succeed();
+            });
+        });
+    }
+
+    /** The mob is 16 blocks away on both axes, in the next chunk. Asking must not load the pane's chunk. */
+    private static void hushOverChunkEdge(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos middle = farMiddle(helper, 224);
+        ChunkPos chunk = ChunkPos.containing(middle);
+        BlockPos pane = new BlockPos(chunk.getMinBlockX(), middle.getY(), chunk.getMinBlockZ());
+        BlockPos mob = pane.offset(-16, 0, -16);
+        level.setChunkForced(chunk.x(), chunk.z(), true);
+        helper.startSequence()
+                .thenWaitUntil(() -> assertTicking(helper, pane, "before the unload"))
+                .thenExecute(() -> {
+                    level.setBlockAndUpdate(pane, marked(GlassClimate.HUSHED, Direction.NORTH));
+                    assertSpawnCheck(helper, mob, MobSpawnEvent.PositionCheck.Result.FAIL, "over the edge");
+                    assertSpawnCheck(helper, mob.west(), MobSpawnEvent.PositionCheck.Result.DEFAULT, "17 blocks away");
+                    level.setChunkForced(chunk.x(), chunk.z(), false);
+                })
+                .thenWaitUntil(() -> helper.assertFalse(level.hasChunk(chunk.x(), chunk.z()), "the chunk was never unloaded"))
+                .thenExecute(() -> {
+                    assertSpawnCheck(helper, mob, MobSpawnEvent.PositionCheck.Result.DEFAULT, "with the pane unloaded");
+                    helper.assertFalse(level.hasChunk(chunk.x(), chunk.z()), "asking loaded the chunk");
+                    level.setChunkForced(chunk.x(), chunk.z(), true);
+                })
+                .thenWaitUntil(() -> assertTicking(helper, pane, "after the reload"))
+                .thenExecute(() -> {
+                    assertSpawnCheck(helper, mob, MobSpawnEvent.PositionCheck.Result.FAIL, "after the reload");
+                    level.setBlockAndUpdate(pane, Blocks.AIR.defaultBlockState());
+                    level.setChunkForced(chunk.x(), chunk.z(), false);
+                })
+                .thenSucceed();
+    }
+
+    // ---- 0.4: spawners, salted glass, fire and pressing ----
+
+    /** It shows a spawner but is an entity: only the block is pressed. */
+    private static void spawnerMinecart(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos front = helper.absolutePos(LEFT.east());
+        MinecartSpawner cart = EntityTypes.SPAWNER_MINECART.create(level, EntitySpawnReason.COMMAND);
+        cart.snapTo(Vec3.atBottomCenterOf(front));
+        cart.getSpawner().setEntityId(EntityTypes.SKELETON, level, level.getRandom(), front);
+        level.addFreshEntity(cart);
+        helper.setBlock(LEFT, marked(GlassClimate.COLD, Direction.EAST));
+        CompoundTag before = savedSpawner(level, cart);
+        helper.assertTrue(before.toString().contains("minecraft:skeleton"), "the minecart holds no skeleton: " + before);
+        helper.assertFalse(SpawnerGlass.press(level, helper.absolutePos(LEFT), Direction.EAST, Climate.COLD),
+                "the pane says it changed a minecart");
+        helper.assertValueEqual(savedSpawner(level, cart), before, "the minecart's spawner");
+        cart.discard();
+        helper.succeed();
+    }
+
+    /** One half at the edge of the loaded world has to wait. Once the other is there, both age and keep their items. */
+    private static void copperChestHalfUnloaded(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ChunkPos forced = ChunkPos.containing(farMiddle(helper, 256));
+        level.setChunkForced(forced.x(), forced.z(), true);
+        // Not a sequence: an exception thrown inside one would stop the whole test server.
+        helper.runAfterDelay(20, () -> {
+            BlockPos near = lastLoadedBlock(helper, forced);
+            BlockPos far = near.east();
+            BlockPos pane = near.west();
+            ChunkPos unloaded = ChunkPos.containing(far);
+            BlockState left = Blocks.COPPER_CHEST.weathering().unaffected().defaultBlockState()
+                    .setValue(ChestBlock.FACING, Direction.NORTH)
+                    .setValue(ChestBlock.TYPE, ChestType.LEFT);
+            BlockState right = left.setValue(ChestBlock.TYPE, ChestType.RIGHT);
+            helper.assertValueEqual(ChestBlock.getConnectedBlockPos(near, left), far, "the other half");
+            level.setBlock(near, left, QUIETLY);
+            helper.assertFalse(ClimateEffects.pulse(level, pane, Direction.EAST, Climate.SALTED), "half a chest aged");
+            helper.assertValueEqual(level.getBlockState(near), left, "the loaded half");
+            helper.assertFalse(level.hasChunk(unloaded.x(), unloaded.z()), "a salted pulse loaded a chunk");
+
+            level.getChunk(unloaded.x(), unloaded.z());
+            level.setBlock(far, right, QUIETLY);
+            ((ChestBlockEntity) level.getBlockEntity(far)).setItem(0, new ItemStack(Items.DIAMOND, 3));
+            helper.assertTrue(ClimateEffects.pulse(level, pane, Direction.EAST, Climate.SALTED), "the whole chest didn't age");
+            Block exposed = Blocks.COPPER_CHEST.weathering().exposed();
+            helper.assertValueEqual(level.getBlockState(near), exposed.withPropertiesOf(left), "the near half");
+            helper.assertValueEqual(level.getBlockState(far), exposed.withPropertiesOf(right), "the far half");
+            helper.assertValueEqual(((ChestBlockEntity) level.getBlockEntity(far)).getItem(0).getCount(), 3, "diamonds");
+
+            ((ChestBlockEntity) level.getBlockEntity(far)).clearContent();
+            level.setBlock(far, Blocks.AIR.defaultBlockState(), QUIETLY);
+            level.setBlock(near, Blocks.AIR.defaultBlockState(), QUIETLY);
+            level.setChunkForced(forced.x(), forced.z(), false);
+            helper.succeed();
+        });
+    }
+
+    /** The first one to leave must not let the chest age under the other's hands. */
+    private static void copperChestTwoPlayers(GameTestHelper helper) {
+        BlockState chest = Blocks.COPPER_CHEST.weathering().unaffected().defaultBlockState();
+        helper.setBlock(BETWEEN, chest);
+        ChestBlockEntity entity = helper.getBlockEntity(BETWEEN, ChestBlockEntity.class);
+        EffectTests.withPlayer(helper, BETWEEN.south(), first -> EffectTests.withPlayer(helper, BETWEEN.north(), second -> {
+            first.openMenu(entity);
+            second.openMenu(entity);
+            helper.assertValueEqual(entity.getEntitiesWithContainerOpen().size(), 2, "players looking into the chest");
+            pulse(helper, LEFT, GlassClimate.SALTED, Direction.EAST);
+            helper.assertBlockState(BETWEEN, chest);
+            first.closeContainer();
+            pulse(helper, LEFT, GlassClimate.SALTED, Direction.EAST);
+            helper.assertBlockState(BETWEEN, chest);
+            second.closeContainer();
+            pulse(helper, LEFT, GlassClimate.SALTED, Direction.EAST);
+            helper.assertBlockPresent(Blocks.COPPER_CHEST.weathering().exposed(), BETWEEN);
+        }));
+        helper.succeed();
+    }
+
+    /** One door held open by redstone, one opened by hand. Neither may move while it ages, and the first must still close. */
+    private static void poweredCopperDoorsAge(GameTestHelper helper) {
+        BlockPos byHand = new BlockPos(5, 1, 3);
+        BlockPos power = BETWEEN.south();
+        BlockState open = Blocks.COPPER_DOOR.weathering().unaffected().defaultBlockState().setValue(DoorBlock.OPEN, true);
+        BlockState powered = open.setValue(DoorBlock.POWERED, true);
+        helper.setBlock(power, Blocks.REDSTONE_BLOCK);
+        placeDoor(helper, BETWEEN, powered);
+        placeDoor(helper, byHand, open);
+        for (int age = 0; age < 6; age++) {
+            pulse(helper, LEFT, GlassClimate.SALTED, Direction.EAST);
+            assertDoor(helper, BETWEEN, helper.getBlockState(BETWEEN).getBlock().withPropertiesOf(powered));
+            assertDoor(helper, byHand, helper.getBlockState(byHand).getBlock().withPropertiesOf(open));
+        }
+        Block oxidized = Blocks.COPPER_DOOR.weathering().oxidized();
+        assertDoor(helper, BETWEEN, oxidized.withPropertiesOf(powered));
+        assertDoor(helper, byHand, oxidized.withPropertiesOf(open));
+        helper.setBlock(power, Blocks.AIR);
+        helper.runAfterDelay(5, () -> {
+            BlockState closed = powered.setValue(DoorBlock.OPEN, false).setValue(DoorBlock.POWERED, false);
+            assertDoor(helper, BETWEEN, oxidized.withPropertiesOf(closed));
+            assertDoor(helper, byHand, oxidized.withPropertiesOf(open));
+            helper.succeed();
+        });
+    }
+
+    /** The tick that ends its signal was asked for by the younger block. */
+    private static void struckLightningRodAges(GameTestHelper helper) {
+        helper.setBlock(BETWEEN, Blocks.LIGHTNING_ROD.weathering().unaffected());
+        BlockState rod = helper.getBlockState(BETWEEN);
+        ((LightningRodBlock) rod.getBlock()).onLightningStrike(rod, helper.getLevel(), helper.absolutePos(BETWEEN));
+        pulse(helper, LEFT, GlassClimate.SALTED, Direction.EAST);
+        helper.assertBlockPresent(Blocks.LIGHTNING_ROD.weathering().exposed(), BETWEEN);
+        helper.assertBlockProperty(BETWEEN, LightningRodBlock.POWERED, true);
+        helper.runAfterDelay(20, () -> {
+            helper.assertBlockProperty(BETWEEN, LightningRodBlock.POWERED, false);
+            helper.succeed();
+        });
+    }
+
+    /** The far side of the wall is in a chunk that isn't there. The fire on this side still goes out. */
+    private static void fireBesideUnloadedChunk(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ChunkPos forced = ChunkPos.containing(farMiddle(helper, 288));
+        level.setChunkForced(forced.x(), forced.z(), true);
+        helper.runAfterDelay(20, () -> {
+            BlockPos wall = lastLoadedBlock(helper, forced);
+            BlockPos fire = wall.west();
+            BlockPos pane = fire.west();
+            ChunkPos unloaded = ChunkPos.containing(wall.east());
+            level.setBlock(wall, Blocks.STONE.defaultBlockState(), QUIETLY);
+            level.setBlock(fire.below(), Blocks.OAK_PLANKS.defaultBlockState(), QUIETLY);
+            level.setBlock(fire, Blocks.FIRE.defaultBlockState(), QUIETLY);
+            GameRules rules = level.getGameRules();
+            int spread = rules.get(GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER);
+            rules.set(GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER, -1, level.getServer());
+            try {
+                ClimateEffects.putOutFire(level, pane, Direction.EAST);
+            } finally {
+                rules.set(GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER, spread, level.getServer());
+            }
+            helper.assertTrue(level.getBlockState(fire).isAir(), "the fire on this side burns on");
+            helper.assertFalse(level.hasChunk(unloaded.x(), unloaded.z()), "looking for fire loaded a chunk");
+            for (BlockPos pos : List.of(wall, fire.below())) {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), QUIETLY);
+            }
+            level.setChunkForced(forced.x(), forced.z(), false);
+            helper.succeed();
+        });
+    }
+
+    private static void twoBurningPlayers(GameTestHelper helper) {
+        BlockPos behind = new BlockPos(1, 1, 5);
+        EffectTests.withPlayer(helper, BETWEEN, near -> EffectTests.withPlayer(helper, BETWEEN.north(), beside ->
+                EffectTests.withPlayer(helper, behind, outside -> {
+                    for (ServerPlayer player : List.of(near, beside, outside)) {
+                        player.setRemainingFireTicks(200);
+                    }
+                    ClimateEffects.putOutFire(helper.getLevel(), helper.absolutePos(LEFT), Direction.EAST);
+                    helper.assertFalse(near.isOnFire(), "the first player in reach burns on");
+                    helper.assertFalse(beside.isOnFire(), "the second player in reach burns on");
+                    helper.assertTrue(outside.isOnFire(), "the player behind the pane was put out");
+                })));
+        helper.succeed();
+    }
+
+    /** Two loads in a row: the second pushes the sand of the first out on the far side. */
+    private static void pressedPairFedByPiston(GameTestHelper helper) {
+        BlockPos slot = new BlockPos(5, 1, 5);
+        BlockPos waiting = slot.west();
+        BlockPos piston = waiting.west();
+        BlockPos power = piston.west();
+        helper.setBlock(slot.south(), marked(GlassClimate.WET, Direction.NORTH));
+        helper.setBlock(slot.north(), marked(GlassClimate.DRY, Direction.SOUTH));
+        helper.setBlock(piston, Blocks.PISTON.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.EAST));
+        helper.setBlock(waiting, Blocks.COBBLESTONE);
+        helper.setBlock(power, Blocks.REDSTONE_BLOCK);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertBlockPresent(Blocks.SAND, slot))
+                .thenExecute(() -> helper.setBlock(power, Blocks.AIR))
+                .thenExecuteAfter(10, () -> {
+                    helper.setBlock(waiting, Blocks.COBBLESTONE);
+                    helper.setBlock(power, Blocks.REDSTONE_BLOCK);
+                })
+                .thenExecuteAfter(10, () -> helper.assertBlockPresent(Blocks.SAND, slot.east()))
+                .thenWaitUntil(() -> helper.assertBlockPresent(Blocks.SAND, slot))
+                .thenExecute(() -> helper.assertBlockPresent(Blocks.SAND, slot.east()))
+                .thenSucceed();
+    }
+
+    /** Each pane does one step, whichever comes first. */
+    private static void pressedPairInOneTick(GameTestHelper helper) {
+        BlockPos slot = new BlockPos(5, 1, 5);
+        helper.setBlock(slot.south(), marked(GlassClimate.WET, Direction.NORTH));
+        helper.setBlock(slot.north(), marked(GlassClimate.DRY, Direction.SOUTH));
+        for (boolean wetFirst : new boolean[] {true, false}) {
+            helper.setBlock(slot, Blocks.COBBLESTONE);
+            pressOnce(helper, slot, wetFirst);
+            helper.assertBlockPresent(Blocks.GRAVEL, slot);
+            pressOnce(helper, slot, !wetFirst);
+            helper.assertBlockPresent(Blocks.SAND, slot);
+        }
+        helper.succeed();
+    }
+
     // ---- Helpers ----
 
     /** Hangs a clear pane at each place, waits for its sign, lets dawn come, and checks that it learned what the sign said. */
@@ -1086,5 +1581,71 @@ final class BreakItTests {
         FillBiomeCommand.fill(level, pos.offset(-4, -4, -4), pos.offset(4, 4, 4),
                 level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.DESERT));
         helper.assertTrue(level.getBiome(pos).is(Biomes.DESERT), "the far chunk isn't a desert");
+    }
+
+    private static BlockState marked(GlassClimate climate, Direction front) {
+        return pane(climate, front).setValue(DawnglassBlock.PLACED_SINCE_0_4, true);
+    }
+
+    private static void pressOnce(GameTestHelper helper, BlockPos slot, boolean wet) {
+        if (wet) {
+            pulse(helper, slot.south(), GlassClimate.WET, Direction.NORTH);
+        } else {
+            pulse(helper, slot.north(), GlassClimate.DRY, Direction.SOUTH);
+        }
+    }
+
+    private static void setEndTime(ServerLevel end, long ticks) {
+        end.clockManager().setTotalTicks(end.dimensionType().defaultClock().orElseThrow(), ticks);
+    }
+
+    private static void assertHeld(GameTestHelper helper, boolean expected, String when) {
+        helper.assertValueEqual(StillGlass.holds(helper.getLevel(), helper.absolutePos(BETWEEN)), expected, "held still " + when);
+    }
+
+    private static void assertSpawns(GameTestHelper helper, BlockPos spawner, EntityType<?> expected) {
+        ServerLevel level = helper.getLevel();
+        helper.assertTrue(level.getBlockEntity(spawner) instanceof SpawnerBlockEntity, "the spawner is gone");
+        String mob = level.getBlockEntity(spawner).saveCustomOnly(level.registryAccess())
+                .read("SpawnData", SpawnData.CODEC).orElseThrow().getEntityToSpawn().getStringOr("id", "nothing");
+        helper.assertValueEqual(mob, BuiltInRegistries.ENTITY_TYPE.getKey(expected).toString(), "mob in the spawner");
+    }
+
+    private static CompoundTag savedSpawner(ServerLevel level, MinecartSpawner cart) {
+        TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+        cart.getSpawner().save(output);
+        return output.buildResult();
+    }
+
+    /** Asks what the game asks before a natural spawn. */
+    private static void assertSpawnCheck(GameTestHelper helper, BlockPos pos, MobSpawnEvent.PositionCheck.Result expected, String when) {
+        ServerLevel level = helper.getLevel();
+        Mob zombie = EntityTypes.ZOMBIE.create(level, EntitySpawnReason.NATURAL);
+        zombie.snapTo(Vec3.atBottomCenterOf(pos));
+        helper.assertValueEqual(NeoForge.EVENT_BUS.post(
+                new MobSpawnEvent.PositionCheck(zombie, level, EntitySpawnReason.NATURAL, null)).getResult(), expected, "zombie " + when);
+    }
+
+    /** The last block before an unloaded chunk, going east from a forced one. */
+    private static BlockPos lastLoadedBlock(GameTestHelper helper, ChunkPos forced) {
+        ServerLevel level = helper.getLevel();
+        helper.assertTrue(level.hasChunk(forced.x(), forced.z()), "the forced chunk isn't loaded yet");
+        int unloaded = forced.x() + 1;
+        while (level.hasChunk(unloaded, forced.z())) {
+            unloaded++;
+        }
+        ChunkPos edge = new ChunkPos(unloaded - 1, forced.z());
+        return new BlockPos(edge.getMaxBlockX(), helper.absolutePos(LEFT).getY(), edge.getMiddleBlockZ());
+    }
+
+    private static void placeDoor(GameTestHelper helper, BlockPos pos, BlockState lower) {
+        ServerLevel level = helper.getLevel();
+        level.setBlock(helper.absolutePos(pos), lower, QUIETLY);
+        level.setBlock(helper.absolutePos(pos.above()), lower.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), QUIETLY);
+    }
+
+    private static void assertDoor(GameTestHelper helper, BlockPos pos, BlockState lower) {
+        helper.assertBlockState(pos, lower);
+        helper.assertBlockState(pos.above(), lower.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
     }
 }

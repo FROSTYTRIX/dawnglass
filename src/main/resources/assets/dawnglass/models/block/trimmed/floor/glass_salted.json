@@ -1,0 +1,7 @@
+{
+  "parent": "dawnglass:block/trimmed/floor/template_glass",
+  "textures": {
+    "front": "dawnglass:block/dawnglass_salted_trimmed",
+    "back": "dawnglass:block/dawnglass_salted_trimmed_back"
+  }
+}

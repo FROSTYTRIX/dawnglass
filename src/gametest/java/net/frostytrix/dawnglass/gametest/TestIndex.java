@@ -41,7 +41,13 @@ public final class TestIndex {
         PressedTests.addTo(INDEX);
         KilnTests.addTo(INDEX);
         TideTests.addTo(INDEX);
+        CasementTests.addTo(INDEX);
+        WindTests.addTo(INDEX);
         BreakItTests.addTo(INDEX);
+        BreakKilnTests.addTo(INDEX);
+        BreakCasementTests.addTo(INDEX);
+        BreakWindTests.addTo(INDEX);
+        BreakDataTests.addTo(INDEX);
     }
 
     private record Entry(Consumer<GameTestHelper> function, int maxTicks, boolean alone) {

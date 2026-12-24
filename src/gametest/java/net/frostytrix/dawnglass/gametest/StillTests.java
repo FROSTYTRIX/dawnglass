@@ -1,5 +1,7 @@
 package net.frostytrix.dawnglass.gametest;
 
+import java.util.stream.Stream;
+
 import net.frostytrix.dawnglass.ModContent;
 import net.frostytrix.dawnglass.block.DawnglassBlock;
 import net.frostytrix.dawnglass.block.GlassClimate;
@@ -9,8 +11,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gamerules.GameRules;
 
 /**
  * Still glass. The game's own chunk tick is called with a huge tick speed, so the mixin is tested and nothing waits on
@@ -24,8 +28,12 @@ final class StillTests {
     /** About one for every block. */
     private static final int FEW = 5_000;
     private static final int BURSTS = 2_000;
-    /** Time for the pane to be loaded, and for the lamp to light the room. */
+    /** Time for the pane to be loaded. */
     private static final int SETTLE = 20;
+    /** Ice melts above this block light. */
+    private static final int MELTING_LIGHT = 11;
+    /** Light is worked out on another thread while the test server runs far faster than real time, so this has to be long. */
+    private static final int LIGHT_LIMIT = 20_000;
 
     /** On the floor, looking north: it reaches z 3 to 7, x 3 to 7. */
     private static final BlockPos PANE = new BlockPos(5, 1, 8);
@@ -40,13 +48,14 @@ final class StillTests {
     }
 
     static void addTo(TestIndex index) {
-        index.alone("still_keeps_ice_by_a_lamp", helper -> keeps(helper, ICE), 100);
-        index.alone("still_keeps_sapling", helper -> keeps(helper, Blocks.OAK_SAPLING.defaultBlockState()), 100);
-        index.alone("still_keeps_copper", helper -> keeps(helper, COPPER), 100);
-        index.alone("still_works_hung_flat", StillTests::worksHungFlat, 100);
-        index.alone("still_stopped_by_full_block", StillTests::stoppedByFullBlock, 100);
+        index.alone("still_keeps_ice_by_a_lamp", helper -> keeps(helper, ICE), LIGHT_LIMIT);
+        index.alone("still_keeps_sapling", helper -> keeps(helper, Blocks.OAK_SAPLING.defaultBlockState()), LIGHT_LIMIT);
+        index.alone("still_keeps_copper", helper -> keeps(helper, COPPER), LIGHT_LIMIT);
+        index.alone("still_works_hung_flat", StillTests::worksHungFlat, LIGHT_LIMIT);
+        index.alone("still_stopped_by_full_block", StillTests::stoppedByFullBlock, LIGHT_LIMIT);
         index.alone("still_ends_with_its_reach", StillTests::endsWithItsReach, 100);
         index.alone("still_only_when_stilled", StillTests::onlyWhenStilled, 100);
+        index.alone("still_leaves_lava_alone", StillTests::leavesLavaAlone, 100);
         index.alone("still_after_chunk_unload", StillTests::afterChunkUnload, 20_000);
     }
 
@@ -54,7 +63,7 @@ final class StillTests {
         helper.setBlock(PANE, pane(GlassClimate.STILLED, Direction.NORTH));
         helper.runAfterDelay(SETTLE, () -> {
             placeByLamp(helper, LAST_REACHED, kept);
-            helper.runAfterDelay(SETTLE, () -> {
+            whenLit(helper, LAST_REACHED, () -> {
                 assertHeld(helper, LAST_REACHED, kept);
                 helper.setBlock(PANE, Blocks.AIR);
                 assertChanges(helper, LAST_REACHED, kept);
@@ -69,7 +78,7 @@ final class StillTests {
         helper.setBlock(high, pane(GlassClimate.STILLED, Direction.DOWN));
         helper.runAfterDelay(SETTLE, () -> {
             placeByLamp(helper, below, ICE);
-            helper.runAfterDelay(SETTLE, () -> {
+            whenLit(helper, below, () -> {
                 assertHeld(helper, below, ICE);
                 helper.setBlock(high, Blocks.AIR);
                 assertChanges(helper, below, ICE);
@@ -83,7 +92,7 @@ final class StillTests {
         helper.setBlock(PANE, pane(GlassClimate.STILLED, Direction.NORTH));
         helper.runAfterDelay(SETTLE, () -> {
             placeByLamp(helper, LAST_REACHED, ICE);
-            helper.runAfterDelay(SETTLE, () -> {
+            whenLit(helper, LAST_REACHED, () -> {
                 assertHeld(helper, LAST_REACHED, ICE);
                 helper.setBlock(NEAREST, Blocks.STONE);
                 assertChanges(helper, LAST_REACHED, ICE);
@@ -126,6 +135,40 @@ final class StillTests {
         });
     }
 
+    /** Still glass doesn't stop liquids: lava in its reach still sets fire to what is beside it. All in one tick, so it can't flow. */
+    private static void leavesLavaAlone(GameTestHelper helper) {
+        helper.setBlock(PANE, pane(GlassClimate.STILLED, Direction.NORTH));
+        helper.runAfterDelay(SETTLE, () -> {
+            BlockPos planks = LAST_REACHED.east();
+            BlockPos lava = LAST_REACHED;
+            ServerLevel level = helper.getLevel();
+            int before = level.getGameRules().get(GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER);
+            level.getGameRules().set(GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER, -1, level.getServer());
+            try {
+                helper.setBlock(planks, Blocks.OAK_PLANKS);
+                helper.setBlock(lava, Blocks.LAVA);
+                helper.assertTrue(StillGlass.holds(level, helper.absolutePos(lava)), "the lava is out of reach, so this proves nothing");
+                for (int burst = 0; burst < BURSTS && !burnsAround(helper, planks); burst++) {
+                    tickChunk(helper, lava, FEW);
+                }
+                helper.assertTrue(burnsAround(helper, planks), "the lava never set fire to the planks");
+            } finally {
+                level.getGameRules().set(GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER, before, level.getServer());
+                around(lava).forEach(pos -> helper.setBlock(pos, Blocks.AIR));
+            }
+            helper.succeed();
+        });
+    }
+
+    private static boolean burnsAround(GameTestHelper helper, BlockPos pos) {
+        return around(pos).anyMatch(near -> helper.getBlockState(near).is(Blocks.FIRE));
+    }
+
+    /** From the floor up, two blocks out. */
+    private static Stream<BlockPos> around(BlockPos pos) {
+        return BlockPos.betweenClosedStream(pos.offset(-2, 0, -2), pos.offset(2, 3, 2));
+    }
+
     /** Asks about a block whose pane is in a chunk that goes away and comes back. Asking must not load it. */
     private static void afterChunkUnload(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
@@ -162,6 +205,16 @@ final class StillTests {
         helper.setBlock(pos.below(), Blocks.DIRT);
         helper.setBlock(pos.east(), Blocks.GLOWSTONE);
         helper.setBlock(pos, state);
+    }
+
+    /** Reads the light just above: inside a full block like copper there is never any. */
+    private static void whenLit(GameTestHelper helper, BlockPos pos, Runnable then) {
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    int light = helper.getLevel().getBrightness(LightLayer.BLOCK, helper.absolutePos(pos.above()));
+                    helper.assertTrue(light > MELTING_LIGHT, "the lamp's light never arrived, there is only " + light);
+                })
+                .thenExecute(then);
     }
 
     private static void assertHeld(GameTestHelper helper, BlockPos pos, BlockState expected) {

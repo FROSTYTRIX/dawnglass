@@ -110,6 +110,56 @@ Seen in the client:
 - At night in rain, a wet pane's drips can't be told from the rain itself.
 - A pane under a leaf couldn't be judged from the pictures. Only `sign_under_one_leaf` covers it.
 
+## 0.4: wave 1
+
+Attacks on learning and the mark, hushed, stilled and salted glass, firebreak, pressing and spawners. They ran
+with wave 2 already in the code.
+
+| Test (`break_`) | Attack | Expected | Result | Owner to fix |
+|---|---|---|---|---|
+| `pane_of_0_3_by_the_sea` | A clear pane read from the state and data 0.3 saved, in an ocean over a dawn; then broken and hung again | Stays clear, no mark. Hung again, it learns salted at the next dawn | held (0.4, run 1) | explorer |
+| `learning_over_chunk_unload` | A marked clear pane by the sea and a changed spawner, chunk really unloaded over dawn | Learns salted and keeps its mark; the spawner still holds strays | held (0.4, run 1) | explorer, gremlin (spawner) |
+| `learning_in_the_real_end` | Marked and unmarked panes in the real End, only the End's clock moved past dawn | Marked learns stilled, unmarked stays clear | held (0.4, run 1) | explorer |
+| `marked_pane_full_inventory` | One free slot, one old and one marked cold pane broken | Both go into the same stack | held (0.4, run 1) | explorer, purist (loot table) |
+| `wet_and_salted_on_one_wall` | The two panes side by side, a cauldron and concrete powder in reach | Each does its own job; both signals end | held (0.4, run 1) | gremlin |
+| `two_still_panes_one_removed` | Two panes hold one block; one goes, then the other, then one comes back | Held, held, free, held | held (0.4, run 1) | engineer |
+| `still_pane_replaced` | Gone within a tick, replaced by a wet pane, turned away, overwritten in the chunk without `setRemoved`, replaced by stone | Free at once each time | held (0.4, run 1) | engineer |
+| `hush_over_chunk_edge` | Zombie 16 blocks away on two axes in another chunk; the pane's chunk really unloads and comes back | Stopped, allowed, stopped again; asking loads nothing | held (0.4, run 1) | explorer |
+| `spawner_minecart` | Cold pane pressed on a spawner minecart | Nothing changes, no signal | held (0.4, run 1) | gremlin |
+| `copper_chest_half_unloaded` | Salted pane, double chest with its other half in an unloaded chunk, then loaded | Waits and loads nothing; then both halves age and keep their items | held (0.4, run 1) | gremlin |
+| `copper_chest_two_players` | Two players look into a copper chest, one leaves | Waits until both have left | held (0.4, run 1) | gremlin |
+| `powered_copper_doors_age` | A door held open by redstone and one opened by hand, aged to the end | Neither moves; the first closes when the power goes | held (0.4, run 1) | gremlin |
+| `struck_lightning_rod_ages` | A rod ages in the tick lightning strikes it | Still gives its signal, then stops | held (0.4, run 1) | gremlin |
+| `fire_beside_unloaded_chunk` | Wet pane, wall at the edge of the loaded world, fire on the near side | That fire goes out, no chunk is loaded | held (0.4, run 1) | gremlin |
+| `two_burning_players` | Two burning players in reach, a third behind the pane | The two are put out, the third burns on | held (0.4, run 1) | gremlin |
+| `pressed_pair_fed_by_piston` | A piston pushes cobblestone between a wet and a dry pane, twice | Sand both times; the first is pushed out | held (0.4, run 1) | gremlin |
+| `pressed_pair_in_one_tick` | Both panes pulse in one tick, in either order | One step each: gravel, then sand | held (0.4, run 1) | gremlin |
+
+Reading the code against the 26.3 sources turned up no defect. What it settled, without a test of its own:
+
+- **Old saves.** A property missing from a saved state gets the default, so the default of `placed_since_0_4` must stay false.
+- **Still glass.** It looks at the block again on every question, so an outdated entry in its list can't hold anything.
+- **Hushed glass.** Mobs that come with a new chunk have another spawn reason and return before any chunk is looked up.
+- **Drowned and strays.** Vanilla waives the water and open sky they need when a spawner makes them.
+
+## 0.4: defects found and fixed
+
+All four were found by gremlin, who wrote none of the code concerned.
+
+| Defect | Fix | Test | Result | Fixed by |
+|---|---|---|---|---|
+| A blast furnace or smoker heated by a pane, and never fuelled, cooked at half speed: vanilla only sets the speed when fuel is lit | Each heating pulse sets the speed the furnace has with fuel, and rescales what is already cooking | `break_kiln_blast_furnace_is_fast`, `break_kiln_smoker_is_fast` | holds since the fix | skeptic (`KilnGlass`) |
+| Heat ran out between pulses when the heating pane was lost or its pulse came late, so the furnace went out or lit its own coal | Each pulse tops the furnace up to two pulses of heat | `break_kiln_second_pane_takes_over`, `break_kiln_reload_costs_no_fuel` | holds since the fix | skeptic (`KilnGlass`) |
+| Laying a pane in the floor of a passage two blocks high pushed the head of whoever stood there into the ceiling | The pane doesn't turn while someone in it has no room on top | `break_floor_under_a_low_ceiling`, `pane_waits_for_who_has_no_room_on_top` | holds since the fix | explorer (`DawnglassBlock`) |
+| Monsters could spawn on floor glass, unlike on vanilla's glass | No mob counts the pane as a valid floor | `break_floor_glass_spawns_no_monsters` | holds since the fix | lead (`ModContent`) |
+
+Also seen in 0.4:
+
+- **A real 0.3 world.** A world made with 0.3.0 was opened in 0.4 with a client. Its panes kept their climate and direction,
+  did no new job after a dawn, and stacked with new ones.
+- **`hushed_pane_stops_monsters_in_range` failed in one run.** Most likely another test had left a hushed pane in range; this
+  wasn't proven. The Hush tests now take down every other hushed pane in reach first, and have passed four full runs in a row.
+
 ## What the tests can and can't show
 
 - **Real chunk unload.** Run 1 showed that the test server really unloads a released chunk: the old block entity was

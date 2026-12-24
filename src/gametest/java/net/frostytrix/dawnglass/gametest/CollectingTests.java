@@ -336,7 +336,7 @@ final class CollectingTests {
         helper.setBlock(PANE, clear(false));
     }
 
-    private static BlockState clear(boolean placedSince04) {
+    static BlockState clear(boolean placedSince04) {
         return ModContent.DAWNGLASS.get().defaultBlockState().setValue(DawnglassBlock.PLACED_SINCE_0_4, placedSince04);
     }
 

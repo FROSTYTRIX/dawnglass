@@ -4,27 +4,38 @@ import java.util.List;
 
 import net.frostytrix.dawnglass.ModContent;
 import net.frostytrix.dawnglass.block.DawnglassBlock;
+import net.frostytrix.dawnglass.block.DawnglassBlockEntity;
 import net.frostytrix.dawnglass.block.DawnglassItem;
 import net.frostytrix.dawnglass.block.GlassClimate;
 import net.frostytrix.dawnglass.world.ClimateEffects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.animal.chicken.Chicken;
+import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FarmlandBlock;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
-/** Panes hung flat: how they are placed, what they reach below them, and that the rest works as for upright ones. */
+/** Panes hung flat or laid in the floor: how they get there, what they reach, and that the rest works as for upright ones. */
 final class SkylightTests {
     /** Where a pane is placed by hand, on the floor. */
     private static final BlockPos ON_FLOOR = new BlockPos(5, 1, 5);
@@ -48,6 +59,17 @@ final class SkylightTests {
         index.test("floor_stops_flat_pane", SkylightTests::floorStopsIt, 20);
         index.alone("flat_pane_learns_at_dawn", SkylightTests::learnsAtDawn, 200);
         index.test("flat_pane_drops_and_goes_back_up", SkylightTests::dropsAndGoesBackUp, 20);
+        index.test("sneaking_with_empty_hands_lays_the_pane_down", SkylightTests::laysDownAndStandsUp, 20);
+        index.test("only_sneaking_with_empty_hands_turns_a_pane", SkylightTests::otherwiseStays, 20);
+        index.test("laying_a_pane_lifts_who_stands_there", SkylightTests::liftsWhoStandsThere, 20);
+        index.test("pane_waits_for_who_has_no_room_on_top", SkylightTests::waitsUnderLowCeiling, 20);
+        index.test("pane_waits_for_a_rider_with_no_room_on_top", SkylightTests::waitsForRider, 20);
+        index.test("floor_pane_reaches_up", SkylightTests::floorPaneReachesUp, 20);
+        index.test("turning_keeps_a_floor_pane_in_the_floor", SkylightTests::turningKeepsItInTheFloor, 20);
+        index.alone("laying_a_pane_down_keeps_its_night", SkylightTests::keepsItsNight, 200);
+        index.test("turning_a_working_pane_ends_its_signal", SkylightTests::turningEndsTheSignal, 200);
+        index.test("shears_trim_and_mend_the_frame", SkylightTests::shearsTrim, 20);
+        index.test("trimmed_pane_drops_an_ordinary_one", SkylightTests::trimmedDropsOrdinary, 20);
     }
 
     /** The player looks south, so an upright pane faces north. */
@@ -170,5 +192,209 @@ final class SkylightTests {
         return ModContent.DAWNGLASS.get().defaultBlockState()
                 .setValue(DawnglassBlock.FACING, Direction.DOWN)
                 .setValue(DawnglassBlock.CLIMATE, climate);
+    }
+
+    /** Goes through the server's own handling of a click, which decides whether a sneaking player reaches the block. */
+    private static void laysDownAndStandsUp(GameTestHelper helper) {
+        for (Direction looking : Direction.Plane.HORIZONTAL) {
+            helper.setBlock(ON_FLOOR, pane(GlassClimate.COLD, Direction.NORTH).setValue(DawnglassBlock.TRIMMED, true));
+            ServerPlayer player = sneaking(helper, looking);
+            click(helper, player);
+            BlockState laid = helper.getBlockState(ON_FLOOR);
+            helper.assertValueEqual(laid, pane(GlassClimate.COLD, Direction.UP).setValue(DawnglassBlock.TRIMMED, true), "pane laid down");
+            AABB box = laid.getShape(helper.getLevel(), helper.absolutePos(ON_FLOOR)).bounds();
+            helper.assertValueEqual(box, new AABB(0, 14 / 16.0, 0, 1, 1, 1), "shape of a floor pane");
+
+            click(helper, player);
+            helper.assertValueEqual(helper.getBlockState(ON_FLOOR),
+                    pane(GlassClimate.COLD, looking.getOpposite()).setValue(DawnglassBlock.TRIMMED, true), "pane stood up");
+        }
+        helper.succeed();
+    }
+
+    private static void otherwiseStays(GameTestHelper helper) {
+        helper.setBlock(ON_FLOOR, pane(GlassClimate.COLD, Direction.NORTH));
+
+        ServerPlayer standing = sneaking(helper, Direction.SOUTH);
+        standing.setShiftKeyDown(false);
+        click(helper, standing);
+        helper.assertBlockProperty(ON_FLOOR, DawnglassBlock.FACING, Direction.NORTH);
+
+        for (InteractionHand hand : InteractionHand.values()) {
+            ServerPlayer holding = sneaking(helper, Direction.SOUTH);
+            holding.setItemInHand(hand, new ItemStack(Items.STICK));
+            click(helper, holding);
+            helper.assertBlockProperty(ON_FLOOR, DawnglassBlock.FACING, Direction.NORTH);
+        }
+
+        ServerPlayer visitor = sneaking(helper, Direction.SOUTH);
+        GameType.ADVENTURE.updatePlayerAbilities(visitor.getAbilities());
+        click(helper, visitor);
+        helper.assertBlockProperty(ON_FLOOR, DawnglassBlock.FACING, Direction.NORTH);
+
+        helper.setBlock(ON_FLOOR, flat(GlassClimate.COLD));
+        click(helper, sneaking(helper, Direction.SOUTH));
+        helper.assertBlockProperty(ON_FLOOR, DawnglassBlock.FACING, Direction.DOWN);
+        helper.succeed();
+    }
+
+    /** They stand beside the upright glass, in the same block. The chicken is low enough to fit under the floor pane. */
+    private static void liftsWhoStandsThere(GameTestHelper helper) {
+        helper.setBlock(ON_FLOOR, pane(GlassClimate.CLEAR, Direction.NORTH));
+        Chicken chicken = helper.spawnWithNoFreeWill(EntityTypes.CHICKEN, new Vec3(5.5, 1, 5.79));
+        Villager villager = helper.spawnWithNoFreeWill(EntityTypes.VILLAGER, new Vec3(5.5, 1, 5.2));
+        double floor = helper.absolutePos(ON_FLOOR).getY();
+        Villager below = helper.spawnWithNoFreeWill(EntityTypes.VILLAGER, new Vec3(5.5, -0.9, 5.2));
+        click(helper, sneaking(helper, Direction.SOUTH));
+        helper.assertBlockProperty(ON_FLOOR, DawnglassBlock.FACING, Direction.UP);
+        for (Entity lifted : List.of(chicken, villager)) {
+            helper.assertTrue(Math.abs(lifted.getY() - floor - 1) < 0.01,
+                    lifted.getType() + " should stand at " + (floor + 1) + ", not at " + lifted.getY());
+        }
+        helper.assertTrue(below.getY() < floor, "Whoever is under the floor should stay there");
+        helper.succeed();
+    }
+
+    /** Under a ceiling two blocks up, the villager would end up with its head in the stone. Once it's gone, the pane turns. */
+    private static void waitsUnderLowCeiling(GameTestHelper helper) {
+        helper.setBlock(ON_FLOOR, pane(GlassClimate.CLEAR, Direction.NORTH));
+        helper.setBlock(ON_FLOOR.above(2), Blocks.STONE);
+        Villager villager = helper.spawnWithNoFreeWill(EntityTypes.VILLAGER, new Vec3(5.5, 1, 5.2));
+        double floor = villager.getY();
+        click(helper, sneaking(helper, Direction.SOUTH));
+        helper.assertBlockProperty(ON_FLOOR, DawnglassBlock.FACING, Direction.NORTH);
+        helper.assertValueEqual(villager.getY(), floor, "height of the villager");
+
+        villager.discard();
+        click(helper, sneaking(helper, Direction.SOUTH));
+        helper.assertBlockProperty(ON_FLOOR, DawnglassBlock.FACING, Direction.UP);
+        helper.succeed();
+    }
+
+    /** The pig alone would fit under this ceiling, but not whoever rides it. */
+    private static void waitsForRider(GameTestHelper helper) {
+        helper.setBlock(ON_FLOOR, pane(GlassClimate.CLEAR, Direction.NORTH));
+        helper.setBlock(ON_FLOOR.above(2), Blocks.STONE);
+        Pig pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, new Vec3(5.5, 1, 5.2));
+        Chicken rider = helper.spawnWithNoFreeWill(EntityTypes.CHICKEN, new Vec3(5.5, 1, 5.2));
+        helper.assertTrue(rider.startRiding(pig, true, false), "The chicken should ride the pig");
+        pig.positionRider(rider);
+        click(helper, sneaking(helper, Direction.SOUTH));
+        helper.assertBlockProperty(ON_FLOOR, DawnglassBlock.FACING, Direction.NORTH);
+
+        rider.discard();
+        click(helper, sneaking(helper, Direction.SOUTH));
+        helper.assertBlockProperty(ON_FLOOR, DawnglassBlock.FACING, Direction.UP);
+        helper.succeed();
+    }
+
+    /** As far up as a flat pane reaches down, and nothing below the glass. */
+    private static void floorPaneReachesUp(GameTestHelper helper) {
+        BlockPos pane = ON_FLOOR.above();
+        BlockPos highest = pane.above(5);
+        helper.setBlock(highest, Blocks.CAULDRON);
+        helper.setBlock(ON_FLOOR, Blocks.CAULDRON);
+        helper.setBlock(pane, pane(GlassClimate.WET, Direction.UP));
+        pulse(helper, pane);
+        helper.assertBlockPresent(Blocks.WATER_CAULDRON, highest);
+        helper.assertBlockPresent(Blocks.CAULDRON, ON_FLOOR);
+        helper.succeed();
+    }
+
+    private static void turningKeepsItInTheFloor(GameTestHelper helper) {
+        BlockState floor = pane(GlassClimate.CLEAR, Direction.UP);
+        for (Rotation rotation : Rotation.values()) {
+            helper.assertValueEqual(floor.rotate(helper.getLevel(), helper.absolutePos(ON_FLOOR), rotation), floor, "rotated floor pane");
+        }
+        for (Mirror mirror : Mirror.values()) {
+            helper.assertValueEqual(floor.mirror(mirror), floor, "mirrored floor pane");
+        }
+        helper.succeed();
+    }
+
+    /** Laid down late in its night, a pane still learns at the next dawn. */
+    private static void keepsItsNight(GameTestHelper helper) {
+        CollectingTests.prepare(helper, Biomes.DESERT);
+        helper.setBlock(ON_FLOOR, pane(GlassClimate.CLEAR, Direction.NORTH));
+        helper.startSequence()
+                .thenExecuteAfter(CollectingTests.A_WHILE, () -> {
+                    DawnglassBlockEntity before = helper.getBlockEntity(ON_FLOOR, DawnglassBlockEntity.class);
+                    Long placedAt = before.placedAt();
+                    helper.assertTrue(placedAt != null, "The pane should have noted when it was placed");
+                    click(helper, sneaking(helper, Direction.SOUTH));
+                    DawnglassBlockEntity after = helper.getBlockEntity(ON_FLOOR, DawnglassBlockEntity.class);
+                    helper.assertTrue(after == before, "The block entity should stay");
+                    helper.assertValueEqual(after.placedAt(), placedAt, "time since when the pane waits");
+                    helper.setTime(CollectingTests.TOMORROW);
+                })
+                .thenExecuteAfter(CollectingTests.A_WHILE, () -> {
+                    helper.assertBlockProperty(ON_FLOOR, DawnglassBlock.CLIMATE, GlassClimate.DRY);
+                    helper.assertBlockProperty(ON_FLOOR, DawnglassBlock.FACING, Direction.UP);
+                })
+                .thenSucceed();
+    }
+
+    /** The cauldron is only in reach of the upright pane. Trimming doesn't turn it, so that leaves the signal alone. */
+    private static void turningEndsTheSignal(GameTestHelper helper) {
+        helper.setBlock(ON_FLOOR.north(), Blocks.CAULDRON);
+        helper.setBlock(ON_FLOOR, pane(GlassClimate.WET, Direction.NORTH));
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertValueEqual(signal(helper), 15, "signal of a pane at work"))
+                .thenExecute(() -> {
+                    helper.setBlock(ON_FLOOR, helper.getBlockState(ON_FLOOR).setValue(DawnglassBlock.TRIMMED, true));
+                    helper.assertValueEqual(signal(helper), 15, "signal after trimming");
+                    click(helper, sneaking(helper, Direction.SOUTH));
+                    helper.assertBlockProperty(ON_FLOOR, DawnglassBlock.FACING, Direction.UP);
+                    helper.assertValueEqual(signal(helper), 0, "signal after turning");
+                })
+                .thenSucceed();
+    }
+
+    private static int signal(GameTestHelper helper) {
+        BlockPos pos = helper.absolutePos(ON_FLOOR);
+        return helper.getLevel().getBlockState(pos).getAnalogOutputSignal(helper.getLevel(), pos, Direction.NORTH);
+    }
+
+    private static void shearsTrim(GameTestHelper helper) {
+        for (Direction facing : Direction.values()) {
+            BlockState whole = pane(GlassClimate.COLD, facing);
+            helper.setBlock(ON_FLOOR, whole);
+            ServerPlayer player = (ServerPlayer) helper.makeMockServerPlayer(GameType.SURVIVAL);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SHEARS));
+            click(helper, player);
+            helper.assertValueEqual(helper.getBlockState(ON_FLOOR), whole.setValue(DawnglassBlock.TRIMMED, true), "trimmed pane");
+            helper.assertValueEqual(player.getMainHandItem().getDamageValue(), 1, "wear after one cut");
+            click(helper, player);
+            helper.assertValueEqual(helper.getBlockState(ON_FLOOR), whole, "mended pane");
+            helper.assertValueEqual(player.getMainHandItem().getDamageValue(), 2, "wear after two cuts");
+        }
+        helper.succeed();
+    }
+
+    private static void trimmedDropsOrdinary(GameTestHelper helper) {
+        for (GlassClimate climate : GlassClimate.values()) {
+            BlockState trimmed = pane(climate, Direction.UP).setValue(DawnglassBlock.TRIMMED, true);
+            List<ItemStack> drops = Block.getDrops(trimmed, helper.getLevel(), helper.absolutePos(ON_FLOOR), null);
+            helper.assertValueEqual(drops.size(), 1, "stacks dropped");
+            helper.assertTrue(ItemStack.matches(drops.getFirst(), DawnglassItem.of(climate)), "A trimmed pane should drop an ordinary one");
+        }
+        helper.succeed();
+    }
+
+    private static ServerPlayer sneaking(GameTestHelper helper, Direction looking) {
+        ServerPlayer player = (ServerPlayer) helper.makeMockServerPlayer(GameType.SURVIVAL);
+        player.setYRot(looking.toYRot());
+        player.setShiftKeyDown(true);
+        return player;
+    }
+
+    private static void click(GameTestHelper helper, ServerPlayer player) {
+        BlockPos pos = helper.absolutePos(ON_FLOOR);
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.NORTH, pos, false);
+        player.gameMode.useItemOn(player, helper.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+    }
+
+    private static BlockState pane(GlassClimate climate, Direction facing) {
+        return flat(climate).setValue(DawnglassBlock.FACING, facing);
     }
 }
