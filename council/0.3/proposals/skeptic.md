@@ -27,6 +27,9 @@ sky light.
 
 **Against:** it takes some mystery out of the first morning, and game tests can't see particles.
 
+Final: MERGED INTO First Signs (`first_signs.md`, explorer holds the pen). The table there is the final rule;
+it adds one row to mine: a dimension without a clock shows nothing.
+
 ## 2. Show the Work
 
 Every block a pane changes gives a small puff of that climate, where it changed. The tooltips name the side and the reach.
@@ -51,5 +54,8 @@ says why.
 
 **Against:** a lit room still leaves the pane idle; this explains it, it doesn't fix it. The tooltips get longer. Only a look
 in the client can check the puffs.
+
+Final: SHRUNK to the two tooltip changes, in `show_the_work.md`, with the engineer. The table there is the final rule. The
+puffs are gone: gremlin showed that they stay silent exactly when the player needs help.
 
 If only one ships, it should be First Signs: it comes first in the game, and it costs a night when it's missing.

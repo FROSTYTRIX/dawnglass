@@ -25,6 +25,8 @@ The particles need eyes, not a test.
 **Against:** it adds nothing to do, and it takes away the surprise of the first dawn. A wrong place also stays silent about
 why.
 
+Final: MERGED INTO First Signs (`first_signs.md`), with skeptic and engineer. The final rule table is there.
+
 ## 2. Reef glass
 
 **What it does:** a fifth climate, from the warm ocean, which gives nothing today. Stand the pane on a post above the reef.
@@ -46,6 +48,9 @@ picks the coral at random; here the block underneath picks, which is one of vani
 part is the art.
 
 **Against:** corals are only decoration, need silk touch twice, and this climate mixes with no other.
+
+Final: WITHDRAWN (no rule). Gremlin: to get the coral block you stand in a field of corals with silk touch in hand, so the
+trip already fills your bag with what the pane makes. Cave glass fell to the same argument. Skeptic added that a piston or water can't harvest coral at home.
 
 ## The Nether and the End: checked, not proposed
 

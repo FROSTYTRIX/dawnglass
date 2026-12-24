@@ -39,6 +39,17 @@ in a swamp and you know the answer before you sleep.
 
 If that last point wins, the first row works alone.
 
+## After round 2
+
+- **Clear pane:** merged into `first_signs.md`. Signs that show by themselves beat a tap the player has to discover. The client
+  can know exactly what dawn would give, with no new packet: NeoForge even sends modified biomes in full
+  (`ServerLifecycleHooks.ensureProperSync`).
+- **Reach:** merged into `show_the_work.md`, now two tooltip lines. A tap would have shown flakes all over a torch-lit room where
+  a frosted pane can't work. The puffs that were to replace it went too: gremlin showed that they stay silent when a pane is
+  blocked, finished or too bright, which is when the player needs an answer.
+
+Final: MERGED into First Signs (skeptic, engineer, explorer) and Show the Work (skeptic, engineer). No tap goes into the game.
+
 ## Why only one
 
 I looked for a second one in machines, and none was good enough.

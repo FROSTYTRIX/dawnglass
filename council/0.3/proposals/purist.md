@@ -1,50 +1,57 @@
 # Purist: 0.3
 
-## 1. Vanilla's own guidebook
+## 1. All Weathers
 
-**Does:** three advancements in vanilla's Adventure tab. They name the next step when the player is ready for it. No new
-rule, no code: data files and text.
+**Does:** one advancement in vanilla's Adventure tab, for having held all three climates. No new rule, no code.
 
-| Advancement | Earned by | Its text tells the player |
-|---|---|---|
-| Leave It Out Overnight | having a clear dawnglass | stand it under open sky and wait for morning, somewhere snowy, swampy or scorching |
-| A Piece of Elsewhere | having any filled one | set it in a wall or a roof: the copper side is the side that works |
-| All Weathers | having held frosted, misted and sunbaked | hang frosted and misted over one cauldron |
+**What it still teaches if First Signs ships:** First Signs says whether a place is good; the tooltips say how to use the pane
+in your hand. Neither can say that there are three climates worth collecting. This does.
 
-**The player sees:** a toast on crafting, then the next goal in the tab. A pane left in a plains biome does nothing and says
-nothing; today only the item's tooltip explains it, and you can't read that on a placed pane.
+**The player sees:** the goal in the Adventure tab, and a toast on the third climate.
 
-**Month three:** All Weathers is a travel goal. After that it's silent, as it should be.
+**Month three:** three trips: somewhere snowy, somewhere swampy, somewhere scorching. After that it's silent.
 
 **Checked:** `inventory_changed` takes an item with exact `components`, and `minecraft:block_state` is one, so each climate
-can be told apart. Several criteria are remembered separately, so the three panes needn't be held together.
+can be told apart. Criteria are remembered separately, so the three panes needn't be held together.
 
-**Cost:** three JSON files, `lang/en_us.json`, one game test class. Explicitly cut from 0.1, so `DESIGN.md` changes too.
+**Cost:** one JSON file, two lines in `lang/en_us.json`, one game test. Advancements were cut from 0.1, so `DESIGN.md` changes.
 
-**Against:** the tooltips already say most of it, and a player who never opens the tab only gets the toast.
+**Against:** it's a pat on the back. Players who never open the tab see it only once it's done.
+
+Final: SHRUNK from three to one. Explorer showed that the line about the copper side belongs in the tooltip, where skeptic's
+Show the Work already puts it.
+
+| Advancement | Earned by | Its text |
+|---|---|---|
+| All Weathers | having held a frosted, a misted and a sunbaked dawnglass, together or not | Bring home a frosted, a misted and a sunbaked dawnglass |
 
 ## 2. Fits the wall
 
-**Does:** a pane behaves like the glass around it.
+**Does:** vanilla glass panes and bars reach out and touch a dawnglass beside them. Today they stop at a thin post and leave a
+gap.
+
+**The player sees:** a dawnglass as the middle of a glass-pane window, with no hole beside it.
+
+**Month three:** every old window can take a pane without being rebuilt.
+
+**0.2 panes on update:** nothing about them changes, and no block state is added. A vanilla pane already beside one reaches out
+the next time a block next to that vanilla pane changes, not on loading.
+
+**The climate's flow:** unchanged. A vanilla pane isn't a full block, joined or not, so a climate still passes it.
+
+**Checked:** glass panes connect to sturdy faces, other panes and walls; ours is none of these. Panes and bars ask NeoForge's
+`canBeConnectedTo`, so one method answers it. Vanilla's pane spans pixels 7 to 9, like ours.
+
+**Cost:** one method in `DawnglassBlock`, one game test. No art. Two dawnglasses still don't merge into one sheet: each frame
+is one memory.
+
+**Against:** no reason to travel, and most players will only notice it if it's missing.
+
+Final: SHRUNK to the join. Waterlogging is dropped: skeptic showed that a pane holding back a pond works as a dry window today,
+and a waterlogged one would let the water into the room.
 
 | Situation | Now | Becomes |
 |---|---|---|
 | vanilla glass pane or bars beside an upright pane, in line with it | stops at a thin post, leaving a gap | reaches out and touches its frame |
-| the same, in front, behind, or beside a flat pane | as vanilla decides | unchanged |
-| placed in water | pushes the water out and leaves a dry gap | waterlogged, like vanilla's pane |
-| waterlogged, under open sky | | learns only at full sky light, the same check as now |
-
-**The player sees:** a dawnglass as the middle of a glass-pane window, and one set in the side of a frog pond or aquarium
-with water on both sides.
-
-**Month three:** every old window can take a pane without being rebuilt, and frogs, water and glass share one tank.
-
-**Checked:** glass panes connect to sturdy faces, other panes and walls; ours is none of these. NeoForge's
-`canBeConnectedTo` is asked by panes and bars, so one method answers it. Vanilla's pane spans pixels 7 to 9, exactly like
-ours. `SimpleWaterloggedBlock` does the water. Panes already placed get `waterlogged=false` and don't change.
-
-**Cost:** `DawnglassBlock`, two game tests. No art, no new blockstate variants.
-
-**Not included:** two dawnglasses merging into one big sheet. Each frame is one memory.
-
-**Against:** it gives no reason to travel, and most players will only notice it if it's missing.
+| the same in front, behind, or beside a flat pane | as vanilla decides | unchanged |
+| walls and fences | as vanilla decides | unchanged |

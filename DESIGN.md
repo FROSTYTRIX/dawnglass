@@ -1,6 +1,6 @@
-# Dawnglass 0.2
+# Dawnglass 0.3
 
-0.1 is everything outside the section "New in 0.2". Its rules and pace don't change.
+0.1 is everything outside the sections "New in 0.2" and "New in 0.3". Its rules and pace don't change.
 
 Leave a glass pane somewhere overnight, and it brings that place's climate home.
 
@@ -101,6 +101,34 @@ Only tadpoles growing up count: eggs, spawned frogs and other conversions are un
 joins the level, because vanilla picks one from the biome after the conversion event.
 
 **Tooltips.** Filled panes get a line about hanging flat and comparators; frosted and sunbaked ones mention tadpoles.
+
+## New in 0.3
+
+Chosen by the council (`council/0.3/VERDICT.md`). No rule changes: both make the first hour readable.
+
+**First signs.** A clear pane shows what it would take if dawn came now:
+
+| Clear pane | What the player sees |
+|---|---|
+| in a dimension with a clock, at full sky light, where dawn would give a climate | now and then one flake (cold), drip (wet) or grain of dust (dry) falls from above and lands on the glass |
+| anywhere else | nothing |
+
+- Signs land on the glass; a filled pane pours out of its copper side. The two must never look alike.
+- One shared function decides both the signs and what dawn gives. The client asks it, with no packet and no saved data.
+- Limits: a roof built before dawn stops the signs and the learning together. With the daylight cycle stopped, signs show and
+  no dawn comes. The client's light can lag for a moment after a block changes.
+
+**Tooltips.** Filled panes say which side works and how far. The frosted one says that torches stop it. The clear one says what
+signs mean.
+
+### Owners in 0.3
+
+Unchanged. Explorer: the signs in `block/` and their tests in `CollectingTests`. Purist: the tooltip checks in `ItemTests`.
+Skeptic: `BreakItTests`. Lead: the texts.
+
+```java
+DawnglassBlockEntity.climateAtDawn(Level, BlockPos)   // GlassClimate; CLEAR when the pane would learn nothing here
+```
 
 ## Known limits
 

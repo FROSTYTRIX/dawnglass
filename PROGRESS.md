@@ -3,6 +3,8 @@
 To resume: read this file, then `DESIGN.md` for the rules and owners, then `git log`. Build with `./gradlew build`, test with `./gradlew runGameTestServer`, play with `./gradlew runClient`.
 
 ## State
+**0.3 is being built on the branch `0.3`:** first signs on a clear pane, and clearer tooltips. Rules are in `DESIGN.md`.
+
 **0.2.0 is complete, on the branch `0.2`.** It adds skylights, a comparator signal, and frogs that take a pane's climate.
 Build green, 113 unit tests and 110 game tests pass (the server says 111: one is Minecraft's own), three runs in a row.
 
