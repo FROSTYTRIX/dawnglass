@@ -1,4 +1,6 @@
-# Dawnglass 0.1
+# Dawnglass 0.2
+
+0.1 is everything outside the section "New in 0.2". Its rules and pace don't change.
 
 Leave a glass pane somewhere overnight, and it brings that place's climate home.
 
@@ -63,6 +65,40 @@ vanilla already does somewhere in the world.
 each tooltip says in one line what to do with it, and the
 frosted and misted ones hint at each other. The tooltips are the whole tutorial.
 
+## New in 0.2
+
+Chosen by the council (`council/0.2/VERDICT.md`). They work with each other and with every climate 0.1 has.
+
+**Skylight.** Sneak and look mostly up while placing a pane, and it hangs flat with its copper front down. Any other way of
+placing works as in 0.1.
+
+- `facing` gains `down` (vanilla's `FACING_HOPPER` property). Panes from 0.1 keep their state.
+- The reach is the same 5x5x5 cube, five deep below the pane. Same flow, same order of rows, nearest first.
+- It learns like any pane: open sky, first dawn. Flat, it is two pixels thick in the middle of its block.
+
+**Working signal.** A comparator reads a pane:
+
+| Pane | Comparator |
+|---|---|
+| its last pulse changed a block (watering farmland doesn't count) | 15 |
+| finished, blocked, clear, or not pulsed yet | 0 |
+
+The value is saved, so a reload never makes a false edge. It changes at most once per pulse. A pane whose own signal
+pushes a block in front of it reads 0 at the next pulse and opens again: it cycles, on purpose.
+
+**Frogs.** A tadpole that grows up where a pane reaches takes that pane's climate, whatever biome the pond is in:
+
+| Panes reaching it as it grows up | Frog |
+|---|---|
+| cold, no dry | cold |
+| dry, no cold | warm |
+| both, wet, clear, or none | the biome's own, as in vanilla |
+
+Only tadpoles growing up count: eggs, spawned frogs and other conversions are untouched. The variant is set when the frog
+joins the level, because vanilla picks one from the biome after the conversion event.
+
+**Tooltips.** Filled panes get a line about hanging flat and comparators; frosted and sunbaked ones mention tadpoles.
+
 ## Known limits
 
 - With the daylight cycle stopped, or in a dimension with no clock, a clear pane never learns.
@@ -73,8 +109,8 @@ frosted and misted ones hint at each other. The tooltips are the whole tutorial.
 ## Cut from 0.1
 
 Ice glass feeding hoppers (ice drops nothing without silk touch, so the pitch's claim was false) · more climates (Nether,
-End, ocean, thunder) · dry mixtures · wiping or re-teaching a pane · panes lying flat · panes joining like vanilla glass ·
-waterlogging · redstone control (blocking the flow does it) · effects on mobs, crops' growth speed, copper or fire · hardening
+End, ocean, thunder) · dry mixtures · wiping or re-teaching a pane · panes joining like vanilla glass ·
+waterlogging · a redstone off switch (blocking the flow does it) · effects on mobs, crops' growth speed, copper or fire · hardening
 concrete powder ·
 config · advancements beyond the recipe unlock · custom sounds and particles.
 
@@ -86,6 +122,7 @@ Exactly one owner each. Need a change in someone else's file? Ask its owner.
 |---|---|
 | lead | all Gradle files, `src/main/templates`, `Dawnglass.java`, `ModContent.java`, `lang/en_us.json`, `src/gametest/.../gametest/TestIndex.java`, `src/gametest/resources`, every `.md` at the root |
 | engineer | `core/*`, `src/test/java/**` |
+| everyone, 0.2 | see "Owners in 0.2" below |
 | explorer | `block/DawnglassBlock.java`, `block/DawnglassBlockEntity.java`, `block/GlassClimate.java`, `block/DawnglassItem.java`, `src/gametest/.../gametest/CollectingTests.java` |
 | gremlin | `world/*`, `src/gametest/.../gametest/EffectTests.java` |
 | purist | `tools/draw_textures.py`, everything in `src/main/resources` except lang, `src/gametest/.../gametest/ItemTests.java` |
@@ -97,6 +134,18 @@ Skeptic's review changed these: a cauldron filled by the wet pane alone could ne
 farmland refilled at moisture 3 looked dry (now free, at every pulse) · a sponge touching water starved the pane · sparse
 jungle gave nothing · floors leaked · nothing told the player about light, climates or cauldrons. The lead added water
 before snow, so a snowy floor never delays an ice farm.
+
+### Owners in 0.2
+
+The table above still holds, plus: engineer owns `gametest/SignalTests.java`, explorer `gametest/SkylightTests.java`, gremlin
+`world/FrogGlass.java` and `gametest/FrogTests.java`.
+
+```java
+enum Side { ..., DOWN }                         // gains public final int dy
+ClimateEffects.pulse(...)                       // now true only if a block changed; watering farmland no longer counts
+ClimateEffects.reaches(ServerLevel, BlockPos target, Climate)   // does a loaded pane of this climate reach this block?
+DawnglassBlockEntity.isWorking()                // last pulse changed a block; saved as "working"
+```
 
 ## Contracts between files
 

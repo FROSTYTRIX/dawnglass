@@ -3,6 +3,8 @@
 To resume: read this file, then `DESIGN.md` for the rules and owners, then `git log`. Build with `./gradlew build`, test with `./gradlew runGameTestServer`, play with `./gradlew runClient`.
 
 ## State
+**0.2 is being built on the branch `0.2`:** skylights, a comparator signal, frogs. Rules are in `DESIGN.md`.
+
 **0.1.1 is complete and playable.** Build green, 103 unit tests and 60 game tests pass (the server says 61: one is
 Minecraft's own). Nothing has been pushed or published.
 

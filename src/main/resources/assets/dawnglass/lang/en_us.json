@@ -6,5 +6,8 @@
   "block.dawnglass.dawnglass.clear.hint": "Leave under open sky until morning, somewhere snowy, swampy or scorching",
   "block.dawnglass.dawnglass.cold.hint": "Freezes and snows, away from bright light. With a misted pane: powder snow in cauldrons",
   "block.dawnglass.dawnglass.wet.hint": "Waters farmland and fills cauldrons. With a frosted pane: powder snow in cauldrons",
-  "block.dawnglass.dawnglass.dry.hint": "Dries wet sponges and turns mud to clay"
+  "block.dawnglass.dawnglass.dry.hint": "Dries wet sponges and turns mud to clay",
+  "block.dawnglass.dawnglass.cold.frogs": "Tadpoles that grow up in front of it become cold frogs",
+  "block.dawnglass.dawnglass.dry.frogs": "Tadpoles that grow up in front of it become warm frogs",
+  "block.dawnglass.dawnglass.use": "Sneak and look up to hang it flat. A comparator sees it working"
 }
