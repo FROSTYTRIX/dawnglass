@@ -3,7 +3,19 @@
 To resume: read this file, then `DESIGN.md` for the rules and owners, then `git log`. Build with `./gradlew build`, test with `./gradlew runGameTestServer`, play with `./gradlew runClient`.
 
 ## State
-**0.3.0 is complete, on the branch `0.3`.** A clear pane shows whether its place will work, and the tooltips say which side
+**0.4 is in the works, on the branch `0.4`. It isn't finished: the code may not compile yet.** The council chose 17 ideas
+(`council/0.4/VERDICT.md`). Rules, owners, contracts and the three waves are under "New in 0.4" in `DESIGN.md`.
+
+| Step | State |
+|---|---|
+| Council, design, texts, access transformer, mixin config | done |
+| Wave 1: four new climates, the mark, pressed, firebreak, spawners, fits the wall, rinse, tooltips | being written |
+| Wave 2: floor glass, casement, open frames, morning wind | not started |
+| Wave 3: break-it round, code review, client pictures, cost of the mixin and of hushed glass, `PLAYTEST.md` | not started |
+
+To continue wave 1: `git status` shows which files exist. Write the missing ones from the design, then build, then the game tests.
+
+**0.3.0 is complete, tagged `v0.3.0`, on the branch `0.3`.** A clear pane shows whether its place will work, and the tooltips say which side
 works, how far, and what stops it. No rule changed since 0.2. Build green, 113 unit tests and 124 game tests pass (the
 server says 125: one is Minecraft's own).
 
@@ -34,7 +46,7 @@ so nothing needs putting back except the clock.
 1. Play `PLAYTEST.md` by hand. Nobody has yet. Most likely to change: the 5-second pulse (`core/Pulse.PERIOD`), and how
    snow indoors feels.
 2. Try a dedicated server and a real network. Two clients on one machine already worked.
-3. Merge `0.3` into `main` once it has been played, then pick from "Later" in `ROADMAP.md`.
+3. Merge into `main` once it has been played.
 
 ## Before publishing
 - Search CurseForge by hand for "Dawnglass". Nothing was found on Modrinth or by web search, but CurseForge refuses
