@@ -3,5 +3,8 @@
   "block.weatherglass.weatherglass.cold": "Frosted Weatherglass",
   "block.weatherglass.weatherglass.wet": "Misted Weatherglass",
   "block.weatherglass.weatherglass.dry": "Sunbaked Weatherglass",
-  "block.weatherglass.weatherglass.clear.hint": "Leave it under open sky until morning"
+  "block.weatherglass.weatherglass.clear.hint": "Leave under open sky until morning, somewhere snowy, swampy or scorching",
+  "block.weatherglass.weatherglass.cold.hint": "Freezes and snows, away from bright light. With a misted pane: powder snow in cauldrons",
+  "block.weatherglass.weatherglass.wet.hint": "Waters farmland and fills cauldrons. With a frosted pane: powder snow in cauldrons",
+  "block.weatherglass.weatherglass.dry.hint": "Dries wet sponges and turns mud to clay"
 }

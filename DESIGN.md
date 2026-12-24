@@ -26,7 +26,7 @@ sky, it takes the climate of the biome at its position:
 | Climate | Condition, checked in this order | Vanilla biomes |
 |---|---|---|
 | cold | it snows at that exact height | snowy biomes, high peaks |
-| wet | it rains, and downfall is 0.85 or more | swamp, mangrove, jungle, bamboo jungle, mushroom fields |
+| wet | it rains, downfall is 0.8 or more and temperature is 0.8 or more | swamp, mangrove, all jungles, mushroom fields |
 | dry | it never rains or snows, and temperature is 1.0 or more | desert, savanna, badlands |
 | clear | anything else: no change, tried again next dawn | plains, forest, taiga, ocean |
 
@@ -35,32 +35,37 @@ chunk was unloaded. If the clock was turned back, the pane starts again from the
 
 **Reach.** A cube five blocks deep, five wide and five tall in front of the pane, level with it at the centre. The climate
 flows from the block in front of the pane through anything that isn't a full block, one step at a time, nearest first.
-A full block is touched but not passed. So walls hold a climate in, and a piston pushing a block across is an off switch.
+A full block is touched but not passed. Full means a full collision shape (`isCollisionShapeFullBlock`), and farmland and
+mud count as full too, so floors don't leak. Doors do. So walls hold a climate in, and a piston pushing a block across is
+an off switch.
 
-**Pulse.** Every 100 ticks a pane changes at most one block: the nearest one it can. More panes work faster.
+**Pulse.** Every 100 ticks a pane changes one block: the first row below that applies anywhere in reach, on the nearest
+block it applies to. More panes work faster. Watering farmland is upkeep, not a change: it is free and covers all of it.
 
 | Climate | Block it touches | Becomes |
 |---|---|---|
+| cold and wet both reach it | water cauldron | powder snow cauldron at the same level |
+| cold and wet both reach it | empty cauldron, or powder snow cauldron that isn't full | one more level of powder snow |
 | cold | still water with air above, block light under 10 | ice |
 | cold | air above a surface that holds snow, block light under 10 | one layer of snow |
-| wet | farmland with moisture 3 or less | farmland with moisture 7 |
-| wet | concrete powder | concrete |
+| wet, free | all farmland in reach, every pulse | moisture 7 |
 | wet | empty cauldron, or water cauldron that isn't full | one more level of water |
-| dry | wet sponge | sponge |
+| dry | wet sponge with no water on any side | sponge |
 | dry | mud | clay |
-| cold and wet both reach it | empty cauldron, or powder snow cauldron that isn't full | one more level of powder snow |
 
-In a cauldron the mixture wins: while a cold pane also reaches it, a wet pane never adds water. Either of the two panes
-can do the mixed step. Every result is something vanilla already does somewhere in the world.
+Either of the two panes can do the mixed step, so the order they were hung in never matters. Every result is something
+vanilla already does somewhere in the world.
 
 **Feel.** Each climate has its own tint and a few vanilla particles drifting from the front. Item names say the climate;
-the clear pane's tooltip says to leave it under open sky until morning.
+each tooltip says in one line what to do with it, and the
+frosted and misted ones hint at each other. The tooltips are the whole tutorial.
 
 ## Cut from 0.1
 
 Ice glass feeding hoppers (ice drops nothing without silk touch, so the pitch's claim was false) · more climates (Nether,
 End, ocean, thunder) · dry mixtures · wiping or re-teaching a pane · panes lying flat · panes joining like vanilla glass ·
-waterlogging · redstone control (blocking the flow does it) · effects on mobs, crops' growth speed, copper or fire ·
+waterlogging · redstone control (blocking the flow does it) · effects on mobs, crops' growth speed, copper or fire · hardening
+concrete powder ·
 config · advancements beyond the recipe unlock · custom sounds and particles.
 
 ## Files and owners
@@ -75,6 +80,13 @@ Exactly one owner each. Need a change in someone else's file? Ask its owner.
 | gremlin | `world/*`, `src/gametest/.../gametest/EffectTests.java` |
 | purist | `tools/draw_textures.py`, everything in `src/main/resources` except lang, `src/gametest/.../gametest/ItemTests.java` |
 | skeptic | `src/gametest/.../gametest/BreakItTests.java`, `council/BREAKAGE.md` |
+
+## Attacked before code
+
+Skeptic's review changed these: a cauldron filled by the wet pane alone could never take powder snow (now it converts) ·
+farmland refilled at moisture 3 looked dry (now free, at every pulse) · a sponge touching water starved the pane · sparse
+jungle gave nothing · floors leaked · nothing told the player about light, climates or cauldrons. The lead added water
+before snow, so a snowy floor never delays an ice farm.
 
 ## Contracts between files
 
