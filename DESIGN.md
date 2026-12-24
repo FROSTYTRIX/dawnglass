@@ -1,12 +1,12 @@
-# Weatherglass 0.1
+# Dawnglass 0.1
 
 Leave a glass pane somewhere overnight, and it brings that place's climate home.
 
-NeoForge 26.3.0.119, Minecraft 26.3, Java 25. Mod id `weatherglass`, package `net.frostytrix.weatherglass`.
+NeoForge 26.3.0.119, Minecraft 26.3, Java 25. Mod id `dawnglass`, package `net.frostytrix.dawnglass`.
 
 ## The loop
 
-1. **Craft** a clear weatherglass: copper ingot, glass pane, copper ingot in a column.
+1. **Craft** a clear dawnglass: copper ingot, glass pane, copper ingot in a column.
 2. **Travel**, and stand it under open sky in a place with a strong climate.
 3. **Wait for dawn** (or sleep). The glass chimes and takes the climate: frosted, misted or sunbaked.
 4. **Bring it home.** It breaks quickly, always drops, and keeps its climate for good.
@@ -82,11 +82,11 @@ config · advancements beyond the recipe unlock · custom sounds and particles.
 
 Exactly one owner each. Need a change in someone else's file? Ask its owner.
 
-| Owner | Files (under `src/main/java/net/frostytrix/weatherglass/` unless a path is given) |
+| Owner | Files (under `src/main/java/net/frostytrix/dawnglass/` unless a path is given) |
 |---|---|
-| lead | all Gradle files, `src/main/templates`, `Weatherglass.java`, `ModContent.java`, `lang/en_us.json`, `src/gametest/.../gametest/TestIndex.java`, `src/gametest/resources`, every `.md` at the root |
+| lead | all Gradle files, `src/main/templates`, `Dawnglass.java`, `ModContent.java`, `lang/en_us.json`, `src/gametest/.../gametest/TestIndex.java`, `src/gametest/resources`, every `.md` at the root |
 | engineer | `core/*`, `src/test/java/**` |
-| explorer | `block/WeatherglassBlock.java`, `block/WeatherglassBlockEntity.java`, `block/GlassClimate.java`, `block/WeatherglassItem.java`, `src/gametest/.../gametest/CollectingTests.java` |
+| explorer | `block/DawnglassBlock.java`, `block/DawnglassBlockEntity.java`, `block/GlassClimate.java`, `block/DawnglassItem.java`, `src/gametest/.../gametest/CollectingTests.java` |
 | gremlin | `world/*`, `src/gametest/.../gametest/EffectTests.java` |
 | purist | `tools/draw_textures.py`, everything in `src/main/resources` except lang, `src/gametest/.../gametest/ItemTests.java` |
 | skeptic | `src/gametest/.../gametest/BreakItTests.java`, `council/BREAKAGE.md` |
@@ -115,12 +115,12 @@ final class Pulse { static final int PERIOD = 100; static boolean due(long gameT
 ```java
 // block (explorer)
 enum GlassClimate implements StringRepresentable { CLEAR, COLD, WET, DRY; Climate core(); static GlassClimate of(Climate c) }
-class WeatherglassBlock { static final EnumProperty<Direction> FACING; static final EnumProperty<GlassClimate> CLIMATE; }
+class DawnglassBlock { static final EnumProperty<Direction> FACING; static final EnumProperty<GlassClimate> CLIMATE; }
 // world (gremlin)
 final class ClimateEffects { static boolean pulse(ServerLevel level, BlockPos pane, Direction front, Climate climate) }
 // lead
-final class ModContent { DeferredBlock<WeatherglassBlock> WEATHERGLASS; DeferredItem<WeatherglassItem> WEATHERGLASS_ITEM;
-    Supplier<BlockEntityType<WeatherglassBlockEntity>> WEATHERGLASS_ENTITY; }
+final class ModContent { DeferredBlock<DawnglassBlock> DAWNGLASS; DeferredItem<DawnglassItem> DAWNGLASS_ITEM;
+    Supplier<BlockEntityType<DawnglassBlockEntity>> DAWNGLASS_ENTITY; }
 // gametest: each class has  static void addTo(TestIndex index)  and calls
 //   index.test(name, function, maxTicks)    runs beside others, must not touch the clock
 //   index.alone(name, function, maxTicks)   own batch, may call helper.setTime

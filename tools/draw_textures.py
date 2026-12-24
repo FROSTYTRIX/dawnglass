@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """Draws every texture of the mod from scratch. Needs Pillow.
 
-  python3 tools/draw_textures.py [OUT]     OUT defaults to src/main/resources/assets/weatherglass/textures
+  python3 tools/draw_textures.py [OUT]     OUT defaults to src/main/resources/assets/dawnglass/textures
 
-A weatherglass is a copper sash around one sheet of glass. The front is polished copper and carries the climate at full
+A dawnglass is a copper sash around one sheet of glass. The front is polished copper and carries the climate at full
 strength; the back has weathered to verdigris and shows a paler version of it, mirrored.
 """
 import pathlib, sys
 from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-OUT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'src/main/resources/assets/weatherglass/textures'
+OUT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'src/main/resources/assets/dawnglass/textures'
 
 
 def colour(code, alpha=255):
@@ -219,8 +219,8 @@ def save(im, name):
 
 if __name__ == '__main__':
     for climate in GLASS:
-        save(front(climate), f'block/weatherglass_{climate}')
-        save(back(climate), f'block/weatherglass_{climate}_back')
-        save(icon(climate), f'item/weatherglass_{climate}')
-    save(edge(True), 'block/weatherglass_post')
-    save(edge(False), 'block/weatherglass_rail')
+        save(front(climate), f'block/dawnglass_{climate}')
+        save(back(climate), f'block/dawnglass_{climate}_back')
+        save(icon(climate), f'item/dawnglass_{climate}')
+    save(edge(True), 'block/dawnglass_post')
+    save(edge(False), 'block/dawnglass_rail')

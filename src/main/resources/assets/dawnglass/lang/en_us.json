@@ -1,0 +1,10 @@
+{
+  "block.dawnglass.dawnglass": "Dawnglass",
+  "block.dawnglass.dawnglass.cold": "Frosted Dawnglass",
+  "block.dawnglass.dawnglass.wet": "Misted Dawnglass",
+  "block.dawnglass.dawnglass.dry": "Sunbaked Dawnglass",
+  "block.dawnglass.dawnglass.clear.hint": "Leave under open sky until morning, somewhere snowy, swampy or scorching",
+  "block.dawnglass.dawnglass.cold.hint": "Freezes and snows, away from bright light. With a misted pane: powder snow in cauldrons",
+  "block.dawnglass.dawnglass.wet.hint": "Waters farmland and fills cauldrons. With a frosted pane: powder snow in cauldrons",
+  "block.dawnglass.dawnglass.dry.hint": "Dries wet sponges and turns mud to clay"
+}

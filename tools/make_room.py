@@ -11,5 +11,5 @@ body = (tag(9, "size", ints([W, H, D])) + tag(9, "entities", struct.pack(">bi", 
         + tag(9, "blocks", struct.pack(">bi", 10, W * H * D) + blocks)
         + tag(9, "palette", struct.pack(">bi", 10, 2) + palette)
         + tag(3, "DataVersion", struct.pack(">i", DATA_VERSION)))
-out = pathlib.Path(__file__).resolve().parent.parent / "src/gametest/resources/data/weatherglass/structure/room.nbt"
+out = pathlib.Path(__file__).resolve().parent.parent / "src/gametest/resources/data/dawnglass/structure/room.nbt"
 out.write_bytes(gzip.compress(b"\x0a" + name("") + body + b"\0", mtime=0))

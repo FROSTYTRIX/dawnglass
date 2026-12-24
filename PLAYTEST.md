@@ -9,12 +9,12 @@ cauldron and do steps 1 to 7 first.
 
 | Time | Do | You should see |
 |---|---|---|
-| 0:00 | Gather wood, stone, copper, sand, and wool if you see sheep | Picking up a copper ingot unlocks the weatherglass recipe |
-| 5:00 | 1. Craft copper, glass pane, copper in a column, twice | Two clear weatherglasses that stack. The tooltip says to leave one under open sky, somewhere snowy, swampy or scorching |
+| 0:00 | Gather wood, stone, copper, sand, and wool if you see sheep | Picking up a copper ingot unlocks the dawnglass recipe |
+| 5:00 | 1. Craft copper, glass pane, copper in a column, twice | Two clear dawnglasses that stack. The tooltip says to leave one under open sky, somewhere snowy, swampy or scorching |
 | 5:30 | 2. Stand one in the snow, under open sky | Copper frame towards you, green frame on the far side, streaked glass |
 | 6:00 | 3. Walk north and stand the other in the swamp | The same pane |
 | 6:30 | 4. Sleep, or wait for morning | The swamp pane chimes if you're near it. Drops now hang on its glass, and water falls from its front |
-| 7:00 | 5. Break it, go back and break the one in the snow | They drop without silk touch, as Misted and Frosted Weatherglass. They don't stack together, and each tooltip mentions the other |
+| 7:00 | 5. Break it, go back and break the one in the snow | They drop without silk touch, as Misted and Frosted Dawnglass. They don't stack together, and each tooltip mentions the other |
 | 7:30 | 6. Put up a wall. Set the frosted pane in it, one block above the floor, standing on the side you want cold | Snowflakes on your side only. One layer of snow every 5 seconds, nearest first |
 | 8:00 | 7. Dig a small pool in the floor in front of it and fill it | The water freezes before any more snow falls. A torch right beside it stops that |
 | 8:30 | 8. Hang the misted pane two blocks along, with the cauldron on the floor between them, one block out | The cauldron fills with powder snow, one level every few seconds. If the misted pane was first and there was water in it, the water turns to powder snow |
