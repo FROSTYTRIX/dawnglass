@@ -24,6 +24,34 @@
           "type": "minecraft:model",
           "model": "dawnglass:item/dawnglass_dry"
         }
+      },
+      {
+        "when": "kilned",
+        "model": {
+          "type": "minecraft:model",
+          "model": "dawnglass:item/dawnglass_kilned"
+        }
+      },
+      {
+        "when": "salted",
+        "model": {
+          "type": "minecraft:model",
+          "model": "dawnglass:item/dawnglass_salted"
+        }
+      },
+      {
+        "when": "hushed",
+        "model": {
+          "type": "minecraft:model",
+          "model": "dawnglass:item/dawnglass_hushed"
+        }
+      },
+      {
+        "when": "stilled",
+        "model": {
+          "type": "minecraft:model",
+          "model": "dawnglass:item/dawnglass_stilled"
+        }
       }
     ],
     "fallback": {

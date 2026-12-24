@@ -1,0 +1,388 @@
+{
+  "variants": {
+    "climate=clear,facing=north,open=false": {
+      "model": "dawnglass:block/casement_clear"
+    },
+    "climate=clear,facing=north,open=true": {
+      "model": "dawnglass:block/casement_clear_open",
+      "y": 270
+    },
+    "climate=clear,facing=east,open=false": {
+      "model": "dawnglass:block/casement_clear",
+      "y": 90
+    },
+    "climate=clear,facing=east,open=true": {
+      "model": "dawnglass:block/casement_clear_open"
+    },
+    "climate=clear,facing=south,open=false": {
+      "model": "dawnglass:block/casement_clear",
+      "y": 180
+    },
+    "climate=clear,facing=south,open=true": {
+      "model": "dawnglass:block/casement_clear_open",
+      "y": 90
+    },
+    "climate=clear,facing=west,open=false": {
+      "model": "dawnglass:block/casement_clear",
+      "y": 270
+    },
+    "climate=clear,facing=west,open=true": {
+      "model": "dawnglass:block/casement_clear_open",
+      "y": 180
+    },
+    "climate=clear,facing=down,open=false": {
+      "model": "dawnglass:block/casement_clear",
+      "x": 90,
+      "y": 90
+    },
+    "climate=clear,facing=down,open=true": {
+      "model": "dawnglass:block/casement_clear_open",
+      "z": 90
+    },
+    "climate=clear,facing=up,open=false": {
+      "model": "dawnglass:block/casement_clear",
+      "x": 90,
+      "y": 90
+    },
+    "climate=clear,facing=up,open=true": {
+      "model": "dawnglass:block/casement_clear_open",
+      "z": 90
+    },
+    "climate=cold,facing=north,open=false": {
+      "model": "dawnglass:block/casement_cold"
+    },
+    "climate=cold,facing=north,open=true": {
+      "model": "dawnglass:block/casement_cold_open",
+      "y": 270
+    },
+    "climate=cold,facing=east,open=false": {
+      "model": "dawnglass:block/casement_cold",
+      "y": 90
+    },
+    "climate=cold,facing=east,open=true": {
+      "model": "dawnglass:block/casement_cold_open"
+    },
+    "climate=cold,facing=south,open=false": {
+      "model": "dawnglass:block/casement_cold",
+      "y": 180
+    },
+    "climate=cold,facing=south,open=true": {
+      "model": "dawnglass:block/casement_cold_open",
+      "y": 90
+    },
+    "climate=cold,facing=west,open=false": {
+      "model": "dawnglass:block/casement_cold",
+      "y": 270
+    },
+    "climate=cold,facing=west,open=true": {
+      "model": "dawnglass:block/casement_cold_open",
+      "y": 180
+    },
+    "climate=cold,facing=down,open=false": {
+      "model": "dawnglass:block/casement_cold",
+      "x": 90,
+      "y": 90
+    },
+    "climate=cold,facing=down,open=true": {
+      "model": "dawnglass:block/casement_cold_open",
+      "z": 90
+    },
+    "climate=cold,facing=up,open=false": {
+      "model": "dawnglass:block/casement_cold",
+      "x": 90,
+      "y": 90
+    },
+    "climate=cold,facing=up,open=true": {
+      "model": "dawnglass:block/casement_cold_open",
+      "z": 90
+    },
+    "climate=wet,facing=north,open=false": {
+      "model": "dawnglass:block/casement_wet"
+    },
+    "climate=wet,facing=north,open=true": {
+      "model": "dawnglass:block/casement_wet_open",
+      "y": 270
+    },
+    "climate=wet,facing=east,open=false": {
+      "model": "dawnglass:block/casement_wet",
+      "y": 90
+    },
+    "climate=wet,facing=east,open=true": {
+      "model": "dawnglass:block/casement_wet_open"
+    },
+    "climate=wet,facing=south,open=false": {
+      "model": "dawnglass:block/casement_wet",
+      "y": 180
+    },
+    "climate=wet,facing=south,open=true": {
+      "model": "dawnglass:block/casement_wet_open",
+      "y": 90
+    },
+    "climate=wet,facing=west,open=false": {
+      "model": "dawnglass:block/casement_wet",
+      "y": 270
+    },
+    "climate=wet,facing=west,open=true": {
+      "model": "dawnglass:block/casement_wet_open",
+      "y": 180
+    },
+    "climate=wet,facing=down,open=false": {
+      "model": "dawnglass:block/casement_wet",
+      "x": 90,
+      "y": 90
+    },
+    "climate=wet,facing=down,open=true": {
+      "model": "dawnglass:block/casement_wet_open",
+      "z": 90
+    },
+    "climate=wet,facing=up,open=false": {
+      "model": "dawnglass:block/casement_wet",
+      "x": 90,
+      "y": 90
+    },
+    "climate=wet,facing=up,open=true": {
+      "model": "dawnglass:block/casement_wet_open",
+      "z": 90
+    },
+    "climate=dry,facing=north,open=false": {
+      "model": "dawnglass:block/casement_dry"
+    },
+    "climate=dry,facing=north,open=true": {
+      "model": "dawnglass:block/casement_dry_open",
+      "y": 270
+    },
+    "climate=dry,facing=east,open=false": {
+      "model": "dawnglass:block/casement_dry",
+      "y": 90
+    },
+    "climate=dry,facing=east,open=true": {
+      "model": "dawnglass:block/casement_dry_open"
+    },
+    "climate=dry,facing=south,open=false": {
+      "model": "dawnglass:block/casement_dry",
+      "y": 180
+    },
+    "climate=dry,facing=south,open=true": {
+      "model": "dawnglass:block/casement_dry_open",
+      "y": 90
+    },
+    "climate=dry,facing=west,open=false": {
+      "model": "dawnglass:block/casement_dry",
+      "y": 270
+    },
+    "climate=dry,facing=west,open=true": {
+      "model": "dawnglass:block/casement_dry_open",
+      "y": 180
+    },
+    "climate=dry,facing=down,open=false": {
+      "model": "dawnglass:block/casement_dry",
+      "x": 90,
+      "y": 90
+    },
+    "climate=dry,facing=down,open=true": {
+      "model": "dawnglass:block/casement_dry_open",
+      "z": 90
+    },
+    "climate=dry,facing=up,open=false": {
+      "model": "dawnglass:block/casement_dry",
+      "x": 90,
+      "y": 90
+    },
+    "climate=dry,facing=up,open=true": {
+      "model": "dawnglass:block/casement_dry_open",
+      "z": 90
+    },
+    "climate=kilned,facing=north,open=false": {
+      "model": "dawnglass:block/casement_kilned"
+    },
+    "climate=kilned,facing=north,open=true": {
+      "model": "dawnglass:block/casement_kilned_open",
+      "y": 270
+    },
+    "climate=kilned,facing=east,open=false": {
+      "model": "dawnglass:block/casement_kilned",
+      "y": 90
+    },
+    "climate=kilned,facing=east,open=true": {
+      "model": "dawnglass:block/casement_kilned_open"
+    },
+    "climate=kilned,facing=south,open=false": {
+      "model": "dawnglass:block/casement_kilned",
+      "y": 180
+    },
+    "climate=kilned,facing=south,open=true": {
+      "model": "dawnglass:block/casement_kilned_open",
+      "y": 90
+    },
+    "climate=kilned,facing=west,open=false": {
+      "model": "dawnglass:block/casement_kilned",
+      "y": 270
+    },
+    "climate=kilned,facing=west,open=true": {
+      "model": "dawnglass:block/casement_kilned_open",
+      "y": 180
+    },
+    "climate=kilned,facing=down,open=false": {
+      "model": "dawnglass:block/casement_kilned",
+      "x": 90,
+      "y": 90
+    },
+    "climate=kilned,facing=down,open=true": {
+      "model": "dawnglass:block/casement_kilned_open",
+      "z": 90
+    },
+    "climate=kilned,facing=up,open=false": {
+      "model": "dawnglass:block/casement_kilned",
+      "x": 90,
+      "y": 90
+    },
+    "climate=kilned,facing=up,open=true": {
+      "model": "dawnglass:block/casement_kilned_open",
+      "z": 90
+    },
+    "climate=salted,facing=north,open=false": {
+      "model": "dawnglass:block/casement_salted"
+    },
+    "climate=salted,facing=north,open=true": {
+      "model": "dawnglass:block/casement_salted_open",
+      "y": 270
+    },
+    "climate=salted,facing=east,open=false": {
+      "model": "dawnglass:block/casement_salted",
+      "y": 90
+    },
+    "climate=salted,facing=east,open=true": {
+      "model": "dawnglass:block/casement_salted_open"
+    },
+    "climate=salted,facing=south,open=false": {
+      "model": "dawnglass:block/casement_salted",
+      "y": 180
+    },
+    "climate=salted,facing=south,open=true": {
+      "model": "dawnglass:block/casement_salted_open",
+      "y": 90
+    },
+    "climate=salted,facing=west,open=false": {
+      "model": "dawnglass:block/casement_salted",
+      "y": 270
+    },
+    "climate=salted,facing=west,open=true": {
+      "model": "dawnglass:block/casement_salted_open",
+      "y": 180
+    },
+    "climate=salted,facing=down,open=false": {
+      "model": "dawnglass:block/casement_salted",
+      "x": 90,
+      "y": 90
+    },
+    "climate=salted,facing=down,open=true": {
+      "model": "dawnglass:block/casement_salted_open",
+      "z": 90
+    },
+    "climate=salted,facing=up,open=false": {
+      "model": "dawnglass:block/casement_salted",
+      "x": 90,
+      "y": 90
+    },
+    "climate=salted,facing=up,open=true": {
+      "model": "dawnglass:block/casement_salted_open",
+      "z": 90
+    },
+    "climate=hushed,facing=north,open=false": {
+      "model": "dawnglass:block/casement_hushed"
+    },
+    "climate=hushed,facing=north,open=true": {
+      "model": "dawnglass:block/casement_hushed_open",
+      "y": 270
+    },
+    "climate=hushed,facing=east,open=false": {
+      "model": "dawnglass:block/casement_hushed",
+      "y": 90
+    },
+    "climate=hushed,facing=east,open=true": {
+      "model": "dawnglass:block/casement_hushed_open"
+    },
+    "climate=hushed,facing=south,open=false": {
+      "model": "dawnglass:block/casement_hushed",
+      "y": 180
+    },
+    "climate=hushed,facing=south,open=true": {
+      "model": "dawnglass:block/casement_hushed_open",
+      "y": 90
+    },
+    "climate=hushed,facing=west,open=false": {
+      "model": "dawnglass:block/casement_hushed",
+      "y": 270
+    },
+    "climate=hushed,facing=west,open=true": {
+      "model": "dawnglass:block/casement_hushed_open",
+      "y": 180
+    },
+    "climate=hushed,facing=down,open=false": {
+      "model": "dawnglass:block/casement_hushed",
+      "x": 90,
+      "y": 90
+    },
+    "climate=hushed,facing=down,open=true": {
+      "model": "dawnglass:block/casement_hushed_open",
+      "z": 90
+    },
+    "climate=hushed,facing=up,open=false": {
+      "model": "dawnglass:block/casement_hushed",
+      "x": 90,
+      "y": 90
+    },
+    "climate=hushed,facing=up,open=true": {
+      "model": "dawnglass:block/casement_hushed_open",
+      "z": 90
+    },
+    "climate=stilled,facing=north,open=false": {
+      "model": "dawnglass:block/casement_stilled"
+    },
+    "climate=stilled,facing=north,open=true": {
+      "model": "dawnglass:block/casement_stilled_open",
+      "y": 270
+    },
+    "climate=stilled,facing=east,open=false": {
+      "model": "dawnglass:block/casement_stilled",
+      "y": 90
+    },
+    "climate=stilled,facing=east,open=true": {
+      "model": "dawnglass:block/casement_stilled_open"
+    },
+    "climate=stilled,facing=south,open=false": {
+      "model": "dawnglass:block/casement_stilled",
+      "y": 180
+    },
+    "climate=stilled,facing=south,open=true": {
+      "model": "dawnglass:block/casement_stilled_open",
+      "y": 90
+    },
+    "climate=stilled,facing=west,open=false": {
+      "model": "dawnglass:block/casement_stilled",
+      "y": 270
+    },
+    "climate=stilled,facing=west,open=true": {
+      "model": "dawnglass:block/casement_stilled_open",
+      "y": 180
+    },
+    "climate=stilled,facing=down,open=false": {
+      "model": "dawnglass:block/casement_stilled",
+      "x": 90,
+      "y": 90
+    },
+    "climate=stilled,facing=down,open=true": {
+      "model": "dawnglass:block/casement_stilled_open",
+      "z": 90
+    },
+    "climate=stilled,facing=up,open=false": {
+      "model": "dawnglass:block/casement_stilled",
+      "x": 90,
+      "y": 90
+    },
+    "climate=stilled,facing=up,open=true": {
+      "model": "dawnglass:block/casement_stilled_open",
+      "z": 90
+    }
+  }
+}

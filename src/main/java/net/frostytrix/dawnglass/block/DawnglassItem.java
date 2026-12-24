@@ -11,16 +11,24 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 
 public class DawnglassItem extends BlockItem {
+    /** Every glass block shares the pane's tooltip. */
+    private static final String TEXTS = "block.dawnglass.dawnglass.";
+
     public DawnglassItem(Block block, Properties properties) {
         super(block, properties);
     }
 
     /** A pane holding this climate. A clear one carries no component, so it stacks with freshly crafted panes. */
     public static ItemStack of(GlassClimate climate) {
-        ItemStack stack = new ItemStack(ModContent.DAWNGLASS_ITEM.get());
+        return of(ModContent.DAWNGLASS_ITEM.get(), climate);
+    }
+
+    static ItemStack of(ItemLike item, GlassClimate climate) {
+        ItemStack stack = new ItemStack(item);
         if (climate != GlassClimate.CLEAR) {
             stack.set(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY.with(DawnglassBlock.CLIMATE, climate));
         }
@@ -47,19 +55,39 @@ public class DawnglassItem extends BlockItem {
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines,
             TooltipFlag flag) {
         GlassClimate climate = climateOf(stack);
-        lines.accept(line(climate.getSerializedName() + ".hint"));
+        String name = climate.getSerializedName();
+        lines.accept(line(name + ".hint"));
         if (climate == GlassClimate.CLEAR) {
             lines.accept(line("clear.signs"));
-        } else {
+            lines.accept(line("clear.several"));
+        } else if (climate != GlassClimate.HUSHED) {
             lines.accept(line("reach"));
-            lines.accept(line("use"));
         }
-        if (climate == GlassClimate.COLD || climate == GlassClimate.DRY) {
-            lines.accept(line(climate.getSerializedName() + ".frogs"));
+
+        if (!flag.hasShiftDown()) {
+            lines.accept(line("shift"));
+            return;
+        }
+        lines.accept(line(name + ".more"));
+        if (climate == GlassClimate.COLD || climate == GlassClimate.WET || climate == GlassClimate.DRY) {
+            lines.accept(line(name + ".pressed"));
+            if (climate != GlassClimate.WET) {
+                lines.accept(line(name + ".frogs"));
+            }
+            lines.accept(line("spawner"));
+        }
+        if (climate == GlassClimate.CLEAR || climate == GlassClimate.HUSHED) {
+            return;
+        }
+        lines.accept(line("flat"));
+        // A stilled pane changes nothing, so it gives no signal, and more of them do no more.
+        if (climate != GlassClimate.STILLED) {
+            lines.accept(line("signal"));
+            lines.accept(line("side_by_side"));
         }
     }
 
-    private Component line(String key) {
-        return Component.translatable(getDescriptionId() + "." + key).withStyle(ChatFormatting.GRAY);
+    private static Component line(String key) {
+        return Component.translatable(TEXTS + key).withStyle(ChatFormatting.GRAY);
     }
 }

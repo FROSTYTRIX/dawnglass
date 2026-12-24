@@ -38,14 +38,14 @@ public final class Reach {
     private static List<Cell> neighbours(Cell cell, Side front) {
         int dx = front.dx;
         int dz = front.dz;
-        if (front == Side.DOWN) {
+        if (front.dy != 0) {
             return List.of(
-                    step(cell, 0, -1, 0),
+                    step(cell, 0, front.dy, 0),
                     step(cell, 0, 0, -1),
                     step(cell, 0, 0, 1),
                     step(cell, -1, 0, 0),
                     step(cell, 1, 0, 0),
-                    step(cell, 0, 1, 0));
+                    step(cell, 0, -front.dy, 0));
         }
         return List.of(
                 step(cell, dx, 0, dz),
@@ -60,7 +60,8 @@ public final class Reach {
         return new Cell(cell.x() + dx, cell.y() + dy, cell.z() + dz);
     }
 
-    private static boolean inCube(Cell pane, Side front, Cell cell) {
+    /** Whether a cell is in the cube at all, walls or not. Much cheaper than {@link #of}, so worth asking first. */
+    public static boolean inCube(Cell pane, Side front, Cell cell) {
         int x = cell.x() - pane.x();
         int y = cell.y() - pane.y();
         int z = cell.z() - pane.z();

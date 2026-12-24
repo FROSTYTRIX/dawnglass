@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "dawnglass:item/dawnglass_clear",
+    "layer1": "dawnglass:item/casement_fittings"
+  }
+}

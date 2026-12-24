@@ -20,7 +20,7 @@ class ReachTest {
     private static final Predicate<Cell> OPEN = cell -> false;
 
     @ParameterizedTest
-    @EnumSource(value = Side.class, names = "DOWN", mode = EnumSource.Mode.EXCLUDE)
+    @EnumSource(value = Side.class, names = {"DOWN", "UP"}, mode = EnumSource.Mode.EXCLUDE)
     void openAirFillsExactlyTheCubeInFront(Side front) {
         Set<Cell> cube = new HashSet<>();
         for (int depth = 1; depth <= 5; depth++) {
@@ -37,7 +37,7 @@ class ReachTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = Side.class, names = "DOWN", mode = EnumSource.Mode.EXCLUDE)
+    @EnumSource(value = Side.class, names = {"DOWN", "UP"}, mode = EnumSource.Mode.EXCLUDE)
     void nearestCellsComeFirst(Side front) {
         List<Cell> reached = Reach.of(PANE, front, OPEN);
         assertEquals(at(front, 1, 0, 0), reached.getFirst());
@@ -50,14 +50,14 @@ class ReachTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = Side.class, names = "DOWN", mode = EnumSource.Mode.EXCLUDE)
+    @EnumSource(value = Side.class, names = {"DOWN", "UP"}, mode = EnumSource.Mode.EXCLUDE)
     void aFullFirstBlockIsAllItTouches(Side front) {
         Cell first = at(front, 1, 0, 0);
         assertEquals(List.of(first), Reach.of(PANE, front, first::equals));
     }
 
     @ParameterizedTest
-    @EnumSource(value = Side.class, names = "DOWN", mode = EnumSource.Mode.EXCLUDE)
+    @EnumSource(value = Side.class, names = {"DOWN", "UP"}, mode = EnumSource.Mode.EXCLUDE)
     void aWallAcrossIsTouchedButNotPassed(Side front) {
         List<Cell> reached = Reach.of(PANE, front, cell -> depth(front, cell) == 3);
         assertEquals(75, reached.size());
@@ -66,7 +66,7 @@ class ReachTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = Side.class, names = "DOWN", mode = EnumSource.Mode.EXCLUDE)
+    @EnumSource(value = Side.class, names = {"DOWN", "UP"}, mode = EnumSource.Mode.EXCLUDE)
     void aGapInAWallLetsItThrough(Side front) {
         Cell gap = at(front, 3, 2, 2);
         List<Cell> reached = Reach.of(PANE, front, cell -> depth(front, cell) == 3 && !cell.equals(gap));
@@ -76,7 +76,7 @@ class ReachTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = Side.class, names = "DOWN", mode = EnumSource.Mode.EXCLUDE)
+    @EnumSource(value = Side.class, names = {"DOWN", "UP"}, mode = EnumSource.Mode.EXCLUDE)
     void aWallCannotBeWalkedAroundOutsideTheCube(Side front) {
         Set<Cell> wall = new HashSet<>();
         for (int across = -2; across <= 2; across++) {
@@ -104,7 +104,7 @@ class ReachTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = Side.class, names = "DOWN", mode = EnumSource.Mode.EXCLUDE)
+    @EnumSource(value = Side.class, names = {"DOWN", "UP"}, mode = EnumSource.Mode.EXCLUDE)
     void aTurnedRoomGivesTheSameOrder(Side front) {
         List<Cell> expected = Reach.of(PANE, Side.NORTH, OPEN).stream().map(cell -> relative(Side.NORTH, cell)).toList();
         List<Cell> turned = Reach.of(PANE, front, OPEN).stream().map(cell -> relative(front, cell)).toList();
@@ -112,7 +112,7 @@ class ReachTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = Side.class, names = "DOWN", mode = EnumSource.Mode.EXCLUDE)
+    @EnumSource(value = Side.class, names = {"DOWN", "UP"}, mode = EnumSource.Mode.EXCLUDE)
     void eachCellIsAskedAtMostOnceAndNeverThePane(Side front) {
         Map<Cell, Integer> asked = new HashMap<>();
         List<Cell> reached = Reach.of(PANE, front, cell -> {
@@ -189,6 +189,47 @@ class ReachTest {
         assertEquals(List.of(first), Reach.of(PANE, Side.DOWN, first::equals));
     }
 
+    /** Lying in the floor is hanging flat turned over: the same cells in the same order, going up. */
+    @Test
+    void lyingInTheFloorMirrorsHangingFlat() {
+        Predicate<Cell> scattered = cell -> Math.floorMod(cell.x() * 7 + cell.y() * 3 + cell.z() * 5, 4) == 0;
+        for (Predicate<Cell> room : List.of(OPEN, scattered)) {
+            List<Cell> down = Reach.of(PANE, Side.DOWN, room);
+            List<Cell> up = Reach.of(PANE, Side.UP, cell -> room.test(turnedOver(cell)));
+            assertEquals(down.stream().map(ReachTest::turnedOver).toList(), up);
+        }
+        List<Cell> reached = Reach.of(PANE, Side.UP, OPEN);
+        assertEquals(125, reached.size());
+        assertEquals(new Cell(PANE.x(), PANE.y() + 1, PANE.z()), reached.getFirst());
+        assertTrue(reached.stream().allMatch(cell -> cell.y() > PANE.y() && cell.y() <= PANE.y() + 5));
+    }
+
+    /** Checksums recorded from 0.3: adding UP must not change what flat panes do. */
+    @Test
+    void hangingFlatReachesWhatItDidBefore() {
+        Predicate<Cell> scattered = cell -> Math.floorMod(cell.x() * 7 + cell.y() * 3 + cell.z() * 5, 4) == 0;
+        assertEquals(-8770191200432760526L, checksum(Reach.of(PANE, Side.DOWN, OPEN)));
+        assertEquals(-8391192971084737169L, checksum(Reach.of(PANE, Side.DOWN, scattered)));
+    }
+
+    @ParameterizedTest
+    @EnumSource(Side.class)
+    void theCubeIsWhatOpenAirReaches(Side front) {
+        Set<Cell> reached = new HashSet<>(Reach.of(PANE, front, OPEN));
+        for (int x = -6; x <= 6; x++) {
+            for (int y = -6; y <= 6; y++) {
+                for (int z = -6; z <= 6; z++) {
+                    Cell cell = new Cell(PANE.x() + x, PANE.y() + y, PANE.z() + z);
+                    assertEquals(reached.contains(cell), Reach.inCube(PANE, front, cell), cell.toString());
+                }
+            }
+        }
+    }
+
+    private static Cell turnedOver(Cell cell) {
+        return new Cell(cell.x(), 2 * PANE.y() - cell.y(), cell.z());
+    }
+
     private static Cell below(int depth, int east, int south) {
         return new Cell(PANE.x() + east, PANE.y() - depth, PANE.z() + south);
     }
@@ -207,7 +248,7 @@ class ReachTest {
             case SOUTH -> new Cell(PANE.x() - across, PANE.y() + up, PANE.z() + depth);
             case WEST -> new Cell(PANE.x() - depth, PANE.y() + up, PANE.z() - across);
             case EAST -> new Cell(PANE.x() + depth, PANE.y() + up, PANE.z() + across);
-            case DOWN -> throw new IllegalArgumentException("use below()");
+            case DOWN, UP -> throw new IllegalArgumentException("use below()");
         };
     }
 
@@ -221,7 +262,7 @@ class ReachTest {
             case SOUTH -> new Cell(-x, up, z);
             case WEST -> new Cell(-z, up, -x);
             case EAST -> new Cell(z, up, x);
-            case DOWN -> throw new IllegalArgumentException("only for upright panes");
+            case DOWN, UP -> throw new IllegalArgumentException("only for upright panes");
         };
     }
 

@@ -55,6 +55,7 @@ final class SkylightTests {
         place(helper, DawnglassItem.of(GlassClimate.COLD), sneaking, pitch);
         helper.assertBlockProperty(ON_FLOOR, DawnglassBlock.FACING, expected);
         helper.assertBlockProperty(ON_FLOOR, DawnglassBlock.CLIMATE, GlassClimate.COLD);
+        helper.assertBlockProperty(ON_FLOOR, DawnglassBlock.PLACED_SINCE_0_4, true);
         helper.succeed();
     }
 

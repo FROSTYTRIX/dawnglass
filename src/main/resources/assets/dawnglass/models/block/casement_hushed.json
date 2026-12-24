@@ -1,0 +1,7 @@
+{
+  "parent": "dawnglass:block/template_casement",
+  "textures": {
+    "front": "dawnglass:block/dawnglass_hushed",
+    "back": "dawnglass:block/dawnglass_hushed_back"
+  }
+}

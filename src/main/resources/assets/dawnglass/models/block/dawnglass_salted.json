@@ -1,0 +1,7 @@
+{
+  "parent": "dawnglass:block/template_dawnglass",
+  "textures": {
+    "front": "dawnglass:block/dawnglass_salted",
+    "back": "dawnglass:block/dawnglass_salted_back"
+  }
+}

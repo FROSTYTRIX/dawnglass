@@ -1,5 +1,8 @@
 package net.frostytrix.dawnglass.gametest;
 
+import java.util.List;
+import java.util.function.Consumer;
+
 import net.frostytrix.dawnglass.ModContent;
 import net.frostytrix.dawnglass.block.GlassClimate;
 import net.frostytrix.dawnglass.block.DawnglassBlock;
@@ -10,13 +13,30 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FarmlandBlock;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.ChestType;
+import net.minecraft.world.level.block.state.properties.DoorHingeSide;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * What each climate does. Most tests call the pulse directly and finish within one tick, so water has no time to flow
@@ -57,6 +77,22 @@ final class EffectTests {
         index.test("pulse_works_downwards", EffectTests::pulseWorksDownwards, 20);
         index.test("reaches_needs_the_right_climate_in_reach", EffectTests::reachesNeedsTheRightClimate, 20);
         index.test("placed_pane_works_by_itself", EffectTests::placedPaneWorksByItself, 300);
+        index.test("salted_sets_all_concrete_at_once", EffectTests::saltedSetsAllConcrete, 20);
+        index.test("salted_sets_every_colour", EffectTests::saltedSetsEveryColour, 20);
+        index.test("salted_ages_the_least_aged_copper_first", EffectTests::saltedAgesLeastAgedFirst, 20);
+        index.test("salted_does_both_jobs_in_one_pulse", EffectTests::saltedDoesBothJobs, 20);
+        index.test("salted_keeps_a_stairs_shape", EffectTests::saltedKeepsShape, 20);
+        index.test("salted_ages_both_halves_of_a_door", EffectTests::saltedAgesDoor, 20);
+        index.test("salted_ages_a_double_chest_and_keeps_its_items", EffectTests::saltedAgesDoubleChest, 20);
+        index.test("salted_waits_for_an_open_chest", EffectTests::saltedWaitsForOpenChest, 20);
+        index.test("salted_leaves_other_copper_alone", EffectTests::saltedLeavesOtherCopperAlone, 20);
+        index.test("other_climates_leave_powder_and_copper_alone", EffectTests::othersLeavePowderAndCopperAlone, 20);
+        index.test("wet_puts_out_fire_in_reach", EffectTests::wetPutsOutFire, 20);
+        index.test("wet_puts_out_fire_behind_a_wall", EffectTests::wetPutsOutFireBehindWall, 20);
+        index.test("wet_leaves_lasting_fire_alone", EffectTests::wetLeavesLastingFireAlone, 20);
+        index.test("wet_leaves_fire_that_cannot_spread", EffectTests::wetLeavesFireThatCannotSpread, 20);
+        index.test("wet_puts_out_a_burning_player", EffectTests::wetPutsOutPlayer, 20);
+        index.test("wet_leaves_burning_mobs_alone", EffectTests::wetLeavesBurningMobs, 20);
     }
 
     private static void coldSnowsOneLayerPerPulse(GameTestHelper helper) {
@@ -360,7 +396,279 @@ final class EffectTests {
         helper.succeedWhen(() -> helper.assertBlockPresent(Blocks.SNOW, NEAREST));
     }
 
+    // Salted
+
+    private static void saltedSetsAllConcrete(GameTestHelper helper) {
+        BlockPos outside = new BlockPos(5, 1, 2);
+        List<BlockPos> wall = List.of(new BlockPos(3, 1, 3), new BlockPos(3, 2, 3), new BlockPos(7, 1, 6));
+        Block powder = Blocks.CONCRETE_POWDER.pick(DyeColor.RED);
+        helper.setBlock(outside, powder);
+        wall.forEach(pos -> helper.setBlock(pos, powder));
+
+        changes(helper, Climate.SALTED);
+        for (BlockPos pos : wall) {
+            helper.assertBlockPresent(Blocks.CONCRETE.pick(DyeColor.RED), pos);
+        }
+        helper.assertBlockPresent(powder, outside);
+        changesNothing(helper, Climate.SALTED);
+        helper.succeed();
+    }
+
+    private static void saltedSetsEveryColour(GameTestHelper helper) {
+        for (DyeColor colour : DyeColor.values()) {
+            helper.setBlock(NEAREST, Blocks.CONCRETE_POWDER.pick(colour));
+            changes(helper, Climate.SALTED);
+            helper.assertBlockPresent(Blocks.CONCRETE.pick(colour), NEAREST);
+        }
+        helper.succeed();
+    }
+
+    private static void saltedAgesLeastAgedFirst(GameTestHelper helper) {
+        var copper = Blocks.COPPER_BLOCK.weathering();
+        BlockPos near = new BlockPos(4, 1, 6);
+        BlockPos far = new BlockPos(5, 1, 3);
+        helper.setBlock(near, copper.exposed());
+        helper.setBlock(far, copper.unaffected());
+
+        changes(helper, Climate.SALTED);
+        helper.assertBlockPresent(copper.exposed(), near);
+        helper.assertBlockPresent(copper.exposed(), far);
+        // Equals: the nearest first.
+        changes(helper, Climate.SALTED);
+        helper.assertBlockPresent(copper.weathered(), near);
+        helper.assertBlockPresent(copper.exposed(), far);
+        for (int pulse = 1; pulse <= 3; pulse++) {
+            changes(helper, Climate.SALTED);
+        }
+        helper.assertBlockPresent(copper.oxidized(), near);
+        helper.assertBlockPresent(copper.oxidized(), far);
+        changesNothing(helper, Climate.SALTED);
+        helper.succeed();
+    }
+
+    private static void saltedDoesBothJobs(GameTestHelper helper) {
+        BlockPos copper = new BlockPos(4, 1, 5);
+        BlockPos powder = new BlockPos(6, 1, 5);
+        helper.setBlock(copper, Blocks.COPPER_BLOCK.weathering().unaffected());
+        helper.setBlock(powder, Blocks.CONCRETE_POWDER.pick(DyeColor.WHITE));
+        changes(helper, Climate.SALTED);
+        helper.assertBlockPresent(Blocks.COPPER_BLOCK.weathering().exposed(), copper);
+        helper.assertBlockPresent(Blocks.CONCRETE.pick(DyeColor.WHITE), powder);
+        helper.succeed();
+    }
+
+    private static void saltedKeepsShape(GameTestHelper helper) {
+        BlockState stairs = Blocks.CUT_COPPER_STAIRS.weathering().unaffected().defaultBlockState()
+                .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST)
+                .setValue(BlockStateProperties.HALF, Half.TOP);
+        helper.setBlock(MIDDLE, stairs);
+        changes(helper, Climate.SALTED);
+        helper.assertBlockState(MIDDLE, Blocks.CUT_COPPER_STAIRS.weathering().exposed().withPropertiesOf(stairs));
+        helper.succeed();
+    }
+
+    private static void saltedAgesDoor(GameTestHelper helper) {
+        var doors = Blocks.COPPER_DOOR.weathering();
+        BlockState lower = doors.unaffected().defaultBlockState().setValue(DoorBlock.HINGE, DoorHingeSide.RIGHT);
+        BlockState upper = lower.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER);
+        ServerLevel level = helper.getLevel();
+        // As a player's placing does: no neighbour looks before both halves stand.
+        level.setBlock(helper.absolutePos(MIDDLE), lower, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        level.setBlock(helper.absolutePos(MIDDLE.above()), upper, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        for (Block stage : List.of(doors.exposed(), doors.weathered(), doors.oxidized())) {
+            changes(helper, Climate.SALTED);
+            helper.assertBlockState(MIDDLE, stage.withPropertiesOf(lower));
+            helper.assertBlockState(MIDDLE.above(), stage.withPropertiesOf(upper));
+        }
+        changesNothing(helper, Climate.SALTED);
+        helper.succeed();
+    }
+
+    private static void saltedAgesDoubleChest(GameTestHelper helper) {
+        BlockPos other = placeDoubleChest(helper);
+        chest(helper, MIDDLE).setItem(0, new ItemStack(Items.DIAMOND, 3));
+        chest(helper, other).setItem(5, new ItemStack(Items.EMERALD, 7));
+
+        changes(helper, Climate.SALTED);
+        for (BlockPos pos : List.of(MIDDLE, other)) {
+            helper.assertBlockPresent(Blocks.COPPER_CHEST.weathering().exposed(), pos);
+        }
+        helper.assertBlockProperty(MIDDLE, ChestBlock.TYPE, ChestType.LEFT);
+        helper.assertBlockProperty(other, ChestBlock.TYPE, ChestType.RIGHT);
+        helper.assertValueEqual(chest(helper, MIDDLE).getItem(0).getCount(), 3, "diamonds in one half");
+        helper.assertValueEqual(chest(helper, other).getItem(5).getCount(), 7, "emeralds in the other half");
+        helper.succeed();
+    }
+
+    private static void saltedWaitsForOpenChest(GameTestHelper helper) {
+        BlockPos other = placeDoubleChest(helper);
+        withPlayer(helper, MIDDLE.south(), player -> {
+            // Only the other half is looked into: the pair has to wait all the same.
+            player.openMenu(chest(helper, other));
+            helper.assertFalse(chest(helper, other).getEntitiesWithContainerOpen().isEmpty(), "the chest should be open");
+            changesNothing(helper, Climate.SALTED);
+            player.closeContainer();
+            changes(helper, Climate.SALTED);
+            helper.assertBlockPresent(Blocks.COPPER_CHEST.weathering().exposed(), MIDDLE);
+        });
+        helper.succeed();
+    }
+
+    private static void saltedLeavesOtherCopperAlone(GameTestHelper helper) {
+        List<Block> untouched = List.of(
+                Blocks.COPPER_BULB.weathering().unaffected(),
+                Blocks.COPPER_GOLEM_STATUE.weathering().unaffected(),
+                Blocks.COPPER_BLOCK.waxed().unaffected(),
+                Blocks.COPPER_CHEST.waxed().exposed(),
+                Blocks.COPPER_BLOCK.weathering().oxidized());
+        for (Block block : untouched) {
+            helper.setBlock(MIDDLE, block);
+            BlockState before = helper.getBlockState(MIDDLE);
+            changesNothing(helper, Climate.SALTED);
+            helper.assertBlockState(MIDDLE, before);
+        }
+        helper.succeed();
+    }
+
+    private static void othersLeavePowderAndCopperAlone(GameTestHelper helper) {
+        BlockPos copper = new BlockPos(4, 1, 5);
+        BlockPos powder = new BlockPos(6, 1, 5);
+        Block white = Blocks.CONCRETE_POWDER.pick(DyeColor.WHITE);
+        helper.setBlock(copper, Blocks.COPPER_BLOCK.weathering().unaffected());
+        helper.setBlock(powder, white);
+        for (Climate climate : Climate.values()) {
+            if (climate != Climate.SALTED) {
+                pulse(helper, climate);
+                helper.assertBlockPresent(Blocks.COPPER_BLOCK.weathering().unaffected(), copper);
+                helper.assertBlockPresent(white, powder);
+            }
+        }
+        changesNothing(helper, Climate.HUSHED);
+        changesNothing(helper, Climate.STILLED);
+        helper.succeed();
+    }
+
+    /** Two halves facing north, the left one at MIDDLE. Returns where the right one stands. */
+    private static BlockPos placeDoubleChest(GameTestHelper helper) {
+        BlockState left = Blocks.COPPER_CHEST.weathering().unaffected().defaultBlockState()
+                .setValue(ChestBlock.FACING, Direction.NORTH)
+                .setValue(ChestBlock.TYPE, ChestType.LEFT);
+        BlockPos other = ChestBlock.getConnectedBlockPos(MIDDLE, left);
+        ServerLevel level = helper.getLevel();
+        level.setBlock(helper.absolutePos(MIDDLE), left, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        level.setBlock(helper.absolutePos(other), left.setValue(ChestBlock.TYPE, ChestType.RIGHT),
+                Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        return other;
+    }
+
+    private static ChestBlockEntity chest(GameTestHelper helper, BlockPos pos) {
+        return helper.getBlockEntity(pos, ChestBlockEntity.class);
+    }
+
+    // Fire
+
+    private static void wetPutsOutFire(GameTestHelper helper) {
+        BlockPos onWood = new BlockPos(4, 1, 5);
+        BlockPos onStone = new BlockPos(7, 1, 3);
+        BlockPos outside = new BlockPos(9, 1, 5);
+        helper.setBlock(onWood.below(), Blocks.OAK_PLANKS);
+        List.of(onWood, onStone, outside).forEach(pos -> helper.setBlock(pos, Blocks.FIRE));
+        withFireSpread(helper, -1, () -> putOutFire(helper));
+        helper.assertBlockPresent(Blocks.AIR, onWood);
+        helper.assertBlockPresent(Blocks.AIR, onStone);
+        helper.assertBlockPresent(Blocks.FIRE, outside);
+        helper.assertBlockPresent(Blocks.OAK_PLANKS, onWood.below());
+        helper.succeed();
+    }
+
+    private static void wetPutsOutFireBehindWall(GameTestHelper helper) {
+        BlockPos onTheWall = new BlockPos(5, 1, 5);
+        BlockPos furtherOut = new BlockPos(5, 1, 4);
+        for (BlockPos wall : BlockPos.betweenClosed(3, 1, 6, 7, 3, 6)) {
+            helper.setBlock(wall, Blocks.OAK_PLANKS);
+        }
+        helper.setBlock(onTheWall, Blocks.FIRE);
+        helper.setBlock(furtherOut, Blocks.FIRE);
+        withFireSpread(helper, -1, () -> putOutFire(helper));
+        helper.assertBlockPresent(Blocks.AIR, onTheWall);
+        helper.assertBlockPresent(Blocks.FIRE, furtherOut);
+        helper.succeed();
+    }
+
+    private static void wetLeavesLastingFireAlone(GameTestHelper helper) {
+        BlockPos netherrack = new BlockPos(4, 1, 5);
+        BlockPos soul = new BlockPos(6, 1, 5);
+        BlockPos campfire = new BlockPos(5, 1, 4);
+        helper.setBlock(netherrack.below(), Blocks.NETHERRACK);
+        helper.setBlock(netherrack, Blocks.FIRE);
+        helper.setBlock(soul.below(), Blocks.SOUL_SAND);
+        helper.setBlock(soul, Blocks.SOUL_FIRE);
+        helper.setBlock(campfire, Blocks.CAMPFIRE);
+        withFireSpread(helper, -1, () -> putOutFire(helper));
+        helper.assertBlockPresent(Blocks.FIRE, netherrack);
+        helper.assertBlockPresent(Blocks.SOUL_FIRE, soul);
+        helper.assertBlockProperty(campfire, CampfireBlock.LIT, true);
+        helper.succeed();
+    }
+
+    private static void wetLeavesFireThatCannotSpread(GameTestHelper helper) {
+        helper.setBlock(MIDDLE, Blocks.FIRE);
+        withFireSpread(helper, 0, () -> putOutFire(helper));
+        helper.assertBlockPresent(Blocks.FIRE, MIDDLE);
+        helper.succeed();
+    }
+
+    private static void wetPutsOutPlayer(GameTestHelper helper) {
+        withPlayer(helper, new BlockPos(9, 1, 5), player -> {
+            player.setRemainingFireTicks(100);
+            putOutFire(helper);
+            helper.assertTrue(player.isOnFire(), "a player outside the reach should burn on");
+            player.snapTo(helper.absoluteVec(Vec3.atBottomCenterOf(MIDDLE)));
+            putOutFire(helper);
+            helper.assertFalse(player.isOnFire(), "a player in reach should be put out");
+        });
+        helper.succeed();
+    }
+
+    private static void wetLeavesBurningMobs(GameTestHelper helper) {
+        for (EntityType<? extends Mob> type : List.of(EntityTypes.ZOMBIE, EntityTypes.COW)) {
+            Mob mob = helper.spawn(type, MIDDLE);
+            mob.setRemainingFireTicks(100);
+            putOutFire(helper);
+            helper.assertTrue(mob.isOnFire(), mob.getType() + " should burn on");
+        }
+        helper.succeed();
+    }
+
+    private static void putOutFire(GameTestHelper helper) {
+        ClimateEffects.putOutFire(helper.getLevel(), helper.absolutePos(PANE), FRONT);
+    }
+
+    /** Fire only spreads near players, and there are none here. -1 lets it spread everywhere, 0 nowhere. */
+    private static void withFireSpread(GameTestHelper helper, int radius, Runnable action) {
+        ServerLevel level = helper.getLevel();
+        int before = level.getGameRules().get(GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER);
+        level.getGameRules().set(GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER, radius, level.getServer());
+        try {
+            action.run();
+        } finally {
+            level.getGameRules().set(GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER, before, level.getServer());
+        }
+    }
+
     // Helpers
+
+    /** A player who really is in the level, and leaves it before the tick ends. */
+    @SuppressWarnings("removal")
+    static void withPlayer(GameTestHelper helper, BlockPos pos, Consumer<ServerPlayer> action) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        try {
+            player.snapTo(helper.absoluteVec(Vec3.atBottomCenterOf(pos)));
+            action.accept(player);
+        } finally {
+            helper.getLevel().getServer().getPlayerList().remove(player);
+        }
+    }
 
     private static boolean pulse(GameTestHelper helper, Climate climate) {
         return ClimateEffects.pulse(helper.getLevel(), helper.absolutePos(PANE), FRONT, climate);

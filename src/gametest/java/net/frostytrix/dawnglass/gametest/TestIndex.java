@@ -35,6 +35,12 @@ public final class TestIndex {
         SignalTests.addTo(INDEX);
         SkylightTests.addTo(INDEX);
         FrogTests.addTo(INDEX);
+        HushTests.addTo(INDEX);
+        StillTests.addTo(INDEX);
+        WallTests.addTo(INDEX);
+        PressedTests.addTo(INDEX);
+        KilnTests.addTo(INDEX);
+        TideTests.addTo(INDEX);
         BreakItTests.addTo(INDEX);
     }
 

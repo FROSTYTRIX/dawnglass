@@ -1,0 +1,133 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_cold_pane": {
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnglass:dawnglass",
+            "components": {
+              "minecraft:block_state": {
+                "climate": "cold"
+              }
+            }
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_wet_pane": {
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnglass:dawnglass",
+            "components": {
+              "minecraft:block_state": {
+                "climate": "wet"
+              }
+            }
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_dry_pane": {
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnglass:dawnglass",
+            "components": {
+              "minecraft:block_state": {
+                "climate": "dry"
+              }
+            }
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_kilned_pane": {
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnglass:dawnglass",
+            "components": {
+              "minecraft:block_state": {
+                "climate": "kilned"
+              }
+            }
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_salted_pane": {
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnglass:dawnglass",
+            "components": {
+              "minecraft:block_state": {
+                "climate": "salted"
+              }
+            }
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_hushed_pane": {
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnglass:dawnglass",
+            "components": {
+              "minecraft:block_state": {
+                "climate": "hushed"
+              }
+            }
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_stilled_pane": {
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnglass:dawnglass",
+            "components": {
+              "minecraft:block_state": {
+                "climate": "stilled"
+              }
+            }
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "dawnglass:rinse"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_cold_pane",
+      "has_wet_pane",
+      "has_dry_pane",
+      "has_kilned_pane",
+      "has_salted_pane",
+      "has_hushed_pane",
+      "has_stilled_pane"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "dawnglass:rinse"
+    ]
+  }
+}

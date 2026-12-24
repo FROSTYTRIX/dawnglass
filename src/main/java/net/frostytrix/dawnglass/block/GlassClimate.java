@@ -6,7 +6,7 @@ import net.frostytrix.dawnglass.core.Climate;
 import net.minecraft.util.StringRepresentable;
 
 public enum GlassClimate implements StringRepresentable {
-    CLEAR, COLD, WET, DRY;
+    CLEAR, COLD, WET, DRY, KILNED, SALTED, HUSHED, STILLED;
 
     public Climate core() {
         return Climate.valueOf(name());

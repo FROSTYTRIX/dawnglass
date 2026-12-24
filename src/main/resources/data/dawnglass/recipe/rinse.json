@@ -1,0 +1,76 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "neoforge:ingredient_type": "neoforge:compound",
+      "children": [
+        {
+          "neoforge:ingredient_type": "neoforge:components",
+          "items": "dawnglass:dawnglass",
+          "components": {
+            "minecraft:block_state": {
+              "climate": "cold"
+            }
+          }
+        },
+        {
+          "neoforge:ingredient_type": "neoforge:components",
+          "items": "dawnglass:dawnglass",
+          "components": {
+            "minecraft:block_state": {
+              "climate": "wet"
+            }
+          }
+        },
+        {
+          "neoforge:ingredient_type": "neoforge:components",
+          "items": "dawnglass:dawnglass",
+          "components": {
+            "minecraft:block_state": {
+              "climate": "dry"
+            }
+          }
+        },
+        {
+          "neoforge:ingredient_type": "neoforge:components",
+          "items": "dawnglass:dawnglass",
+          "components": {
+            "minecraft:block_state": {
+              "climate": "kilned"
+            }
+          }
+        },
+        {
+          "neoforge:ingredient_type": "neoforge:components",
+          "items": "dawnglass:dawnglass",
+          "components": {
+            "minecraft:block_state": {
+              "climate": "salted"
+            }
+          }
+        },
+        {
+          "neoforge:ingredient_type": "neoforge:components",
+          "items": "dawnglass:dawnglass",
+          "components": {
+            "minecraft:block_state": {
+              "climate": "hushed"
+            }
+          }
+        },
+        {
+          "neoforge:ingredient_type": "neoforge:components",
+          "items": "dawnglass:dawnglass",
+          "components": {
+            "minecraft:block_state": {
+              "climate": "stilled"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "result": {
+    "id": "dawnglass:dawnglass"
+  }
+}

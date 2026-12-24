@@ -1,0 +1,109 @@
+package net.frostytrix.dawnglass.gametest;
+
+import net.frostytrix.dawnglass.ModContent;
+import net.frostytrix.dawnglass.block.DawnglassBlock;
+import net.frostytrix.dawnglass.block.GlassClimate;
+import net.frostytrix.dawnglass.world.HushGlass;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
+import net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck.Result;
+
+/**
+ * Where a hushed pane stops monsters. The tests ask the event vanilla fires for each spawn, because waiting for real spawns
+ * would be left to chance. They run alone and take their pane down, as it reaches into the rooms around.
+ */
+final class HushTests {
+    private static final BlockPos PANE = new BlockPos(5, 3, 5);
+    private static final int RANGE = HushGlass.RANGE;
+
+    private HushTests() {
+    }
+
+    static void addTo(TestIndex index) {
+        index.alone("hushed_pane_stops_monsters_in_range", HushTests::stopsMonstersInRange, 20);
+        index.alone("hushed_pane_works_through_walls", HushTests::worksThroughWalls, 20);
+        index.alone("hushed_pane_leaves_other_spawns_alone", HushTests::leavesOtherSpawnsAlone, 20);
+        index.alone("only_a_hushed_pane_hushes", HushTests::onlyAHushedPaneHushes, 20);
+    }
+
+    /** At most 16 blocks away on each axis, whichever way the pane faces. */
+    private static void stopsMonstersInRange(GameTestHelper helper) {
+        for (Direction facing : new Direction[] {Direction.NORTH, Direction.EAST, Direction.DOWN}) {
+            helper.setBlock(PANE, pane(GlassClimate.HUSHED).setValue(DawnglassBlock.FACING, facing));
+            for (Direction side : Direction.values()) {
+                assertZombie(helper, PANE.relative(side, RANGE), Result.FAIL);
+                assertZombie(helper, PANE.relative(side, RANGE + 1), Result.DEFAULT);
+            }
+            assertZombie(helper, PANE.offset(RANGE, RANGE, RANGE), Result.FAIL);
+            assertZombie(helper, PANE.offset(-RANGE, -RANGE, -RANGE), Result.FAIL);
+        }
+        finish(helper);
+    }
+
+    private static void worksThroughWalls(GameTestHelper helper) {
+        for (BlockPos pos : BlockPos.betweenClosed(PANE.offset(-1, -1, -1), PANE.offset(1, 1, 1))) {
+            helper.setBlock(pos.immutable(), Blocks.STONE);
+        }
+        helper.setBlock(PANE, pane(GlassClimate.HUSHED));
+        for (Direction side : Direction.values()) {
+            assertZombie(helper, PANE.relative(side, 3), Result.FAIL);
+        }
+        finish(helper);
+    }
+
+    private static void leavesOtherSpawnsAlone(GameTestHelper helper) {
+        helper.setBlock(PANE, pane(GlassClimate.HUSHED));
+        BlockPos near = PANE.north();
+        for (EntitySpawnReason reason : EntitySpawnReason.values()) {
+            Result expected = reason == EntitySpawnReason.NATURAL ? Result.FAIL : Result.DEFAULT;
+            assertSpawn(helper, EntityTypes.ZOMBIE, reason, near, expected);
+        }
+        assertSpawn(helper, EntityTypes.COW, EntitySpawnReason.NATURAL, near, Result.DEFAULT);
+        assertSpawn(helper, EntityTypes.BAT, EntitySpawnReason.NATURAL, near, Result.DEFAULT);
+        finish(helper);
+    }
+
+    private static void onlyAHushedPaneHushes(GameTestHelper helper) {
+        for (GlassClimate climate : GlassClimate.values()) {
+            helper.setBlock(PANE, pane(climate));
+            assertZombie(helper, PANE.north(), climate == GlassClimate.HUSHED ? Result.FAIL : Result.DEFAULT);
+        }
+        helper.setBlock(PANE, pane(GlassClimate.HUSHED));
+        helper.setBlock(PANE, Blocks.AIR);
+        assertZombie(helper, PANE.north(), Result.DEFAULT);
+        finish(helper);
+    }
+
+    private static void finish(GameTestHelper helper) {
+        helper.setBlock(PANE, Blocks.AIR);
+        helper.succeed();
+    }
+
+    private static void assertZombie(GameTestHelper helper, BlockPos pos, Result expected) {
+        assertSpawn(helper, EntityTypes.ZOMBIE, EntitySpawnReason.NATURAL, pos, expected);
+    }
+
+    private static void assertSpawn(GameTestHelper helper, EntityType<? extends Mob> type, EntitySpawnReason reason, BlockPos pos,
+            Result expected) {
+        ServerLevel level = helper.getLevel();
+        Mob mob = type.create(level, reason);
+        BlockPos spot = helper.absolutePos(pos);
+        mob.snapTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, 0, 0);
+        Result result = NeoForge.EVENT_BUS.post(new MobSpawnEvent.PositionCheck(mob, level, reason, null)).getResult();
+        helper.assertValueEqual(result, expected, reason + " spawn of " + type + " at " + pos.toShortString());
+    }
+
+    private static BlockState pane(GlassClimate climate) {
+        return ModContent.DAWNGLASS.get().defaultBlockState().setValue(DawnglassBlock.CLIMATE, climate);
+    }
+}

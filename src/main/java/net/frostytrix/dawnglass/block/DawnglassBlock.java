@@ -8,6 +8,7 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.TriState;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -16,6 +17,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -24,6 +26,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -34,6 +37,11 @@ public class DawnglassBlock extends Block implements EntityBlock {
     /** Any horizontal side, or down for a pane hung flat. */
     public static final EnumProperty<Direction> FACING = BlockStateProperties.FACING_HOPPER;
     public static final EnumProperty<GlassClimate> CLIMATE = EnumProperty.create("climate", GlassClimate.class);
+    /**
+     * Whether a player placed this pane in 0.4 or later. Panes saved before then load without it, and so as false: they keep
+     * doing exactly what they did.
+     */
+    public static final BooleanProperty PLACED_SINCE_0_4 = BooleanProperty.create("placed_since_0_4");
 
     private static final VoxelShape FACING_NORTH_OR_SOUTH = Block.box(0, 0, 7, 16, 16, 9);
     private static final VoxelShape FACING_EAST_OR_WEST = Block.box(7, 0, 0, 9, 16, 16);
@@ -46,12 +54,30 @@ public class DawnglassBlock extends Block implements EntityBlock {
 
     public DawnglassBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(CLIMATE, GlassClimate.CLEAR));
+        registerDefaultState(stateDefinition.any()
+                .setValue(FACING, Direction.NORTH)
+                .setValue(CLIMATE, GlassClimate.CLEAR)
+                .trySetValue(PLACED_SINCE_0_4, false));
+    }
+
+    /** Whether this is a pane that holds a climate and lets it out. */
+    public static boolean isAtWork(BlockState state) {
+        return state.getBlock() instanceof DawnglassBlock && state.getValue(CLIMATE) != GlassClimate.CLEAR && !isOpen(state);
+    }
+
+    /** Whether this pane may do what 0.4 added. Glass blocks without the mark are newer than it, so they may. */
+    public static boolean isMarked(BlockState state) {
+        return state.getBlock() instanceof DawnglassBlock && state.getValueOrElse(PLACED_SINCE_0_4, true);
+    }
+
+    /** An open pane rests. Only glass on hinges can open. */
+    static boolean isOpen(BlockState state) {
+        return state.getValueOrElse(BlockStateProperties.OPEN, false);
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, CLIMATE);
+        builder.add(FACING, CLIMATE, PLACED_SINCE_0_4);
     }
 
     /**
@@ -60,9 +86,13 @@ public class DawnglassBlock extends Block implements EntityBlock {
      */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
+        return defaultBlockState().setValue(FACING, frontFor(context)).setValue(PLACED_SINCE_0_4, true);
+    }
+
+    protected static Direction frontFor(BlockPlaceContext context) {
         // Sneaking comes first: without a player there is no looking direction to ask for.
         boolean flat = context.isSecondaryUseActive() && context.getNearestLookingDirection() == Direction.UP;
-        return defaultBlockState().setValue(FACING, flat ? Direction.DOWN : context.getHorizontalDirection().getOpposite());
+        return flat ? Direction.DOWN : context.getHorizontalDirection().getOpposite();
     }
 
     @Override
@@ -94,6 +124,14 @@ public class DawnglassBlock extends Block implements EntityBlock {
         return true;
     }
 
+    /** Glass panes and bars in line with an upright pane reach out to its frame, as they do to each other. */
+    @Override
+    public TriState canBeConnectedTo(BlockState state, Direction side, Block adjacentBlock) {
+        Direction.Axis facing = state.getValue(FACING).getAxis();
+        boolean inLine = facing.isHorizontal() && side.getAxis().isHorizontal() && side.getAxis() != facing;
+        return inLine && adjacentBlock instanceof IronBarsBlock ? TriState.TRUE : TriState.DEFAULT;
+    }
+
     /** By default anything thinner than a full block counts as open, and mobs would walk into the glass. */
     @Override
     protected boolean isPathfindable(BlockState state, PathComputationType type) {
@@ -107,8 +145,8 @@ public class DawnglassBlock extends Block implements EntityBlock {
 
     @Override
     protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
-        // A clear pane never pulses, so a value saved with it would never be corrected.
-        boolean working = state.getValue(CLIMATE) != GlassClimate.CLEAR
+        // A clear pane never signals, so a value saved with it would never be corrected.
+        boolean working = isAtWork(state)
                 && level.getBlockEntity(pos) instanceof DawnglassBlockEntity pane && pane.isWorking();
         return working ? WORKING_SIGNAL : 0;
     }
@@ -142,43 +180,63 @@ public class DawnglassBlock extends Block implements EntityBlock {
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         GlassClimate climate = state.getValue(CLIMATE);
         if (climate != GlassClimate.CLEAR) {
-            pourOut(particleOf(climate), state.getValue(FACING), level, pos, random);
+            pourOut(climate, state.getValue(FACING), level, pos, random);
         } else if (random.nextInt(SIGN_RARITY) == 0) {
             GlassClimate coming = DawnglassBlockEntity.climateAtDawn(level, pos);
             if (coming != GlassClimate.CLEAR) {
-                fallOnto(particleOf(coming), state.getValue(FACING), level, pos, random);
+                fallOnto(signOf(coming), state.getValue(FACING), level, pos, random);
             }
         }
     }
 
-    private static ParticleOptions particleOf(GlassClimate climate) {
+    /** What falls onto a clear pane that would take this climate. All of these fall and land by themselves. */
+    private static ParticleOptions signOf(GlassClimate climate) {
         return switch (climate) {
-            case CLEAR -> throw new IllegalArgumentException("A clear pane has no particle");
+            case CLEAR -> throw new IllegalArgumentException("A clear pane has no sign");
             case COLD -> ParticleTypes.SNOWFLAKE;
             case WET -> ParticleTypes.FALLING_WATER;
-            case DRY -> new BlockParticleOption(ParticleTypes.FALLING_DUST, Blocks.SAND.defaultBlockState());
+            case DRY -> dustOf(Blocks.SAND);
+            case KILNED -> ParticleTypes.FALLING_LAVA;
+            case SALTED -> dustOf(Blocks.QUARTZ_BLOCK);
+            case HUSHED -> dustOf(Blocks.WARPED_WART_BLOCK);
+            case STILLED -> ParticleTypes.FALLING_OBSIDIAN_TEAR;
+        };
+    }
+
+    /** Falling grains in the colour of this block. */
+    private static ParticleOptions dustOf(Block block) {
+        return new BlockParticleOption(ParticleTypes.FALLING_DUST, block.defaultBlockState());
+    }
+
+    private static ParticleOptions pouredBy(GlassClimate climate) {
+        return switch (climate) {
+            case KILNED -> ParticleTypes.SMALL_FLAME;
+            case STILLED -> ParticleTypes.END_ROD;
+            default -> signOf(climate);
         };
     }
 
     /** A filled pane at work: the climate leaves through its front. */
-    private static void pourOut(ParticleOptions particle, Direction front, Level level, BlockPos pos, RandomSource random) {
+    private static void pourOut(GlassClimate climate, Direction front, Level level, BlockPos pos, RandomSource random) {
+        ParticleOptions particle = pouredBy(climate);
+        // Stilled motes hang where they appear. Those that fall by themselves ignore the speed.
+        double speed = climate == GlassClimate.STILLED ? 0 : 0.08;
         if (front == Direction.DOWN) {
             level.addParticle(particle,
                     pos.getX() + random.nextDouble(),
                     pos.getY() + 0.4 - random.nextDouble() * 0.3,
                     pos.getZ() + random.nextDouble(),
-                    0, -0.08, 0);
+                    0, -speed, 0);
             return;
         }
         Direction side = front.getClockWise();
         double out = 0.15 + random.nextDouble() * 0.3;
         double across = random.nextDouble() - 0.5;
-        // Only the snowflake uses the speed. The others fall from where they appear.
         level.addParticle(particle,
                 pos.getX() + 0.5 + front.getStepX() * out + side.getStepX() * across,
                 pos.getY() + 0.2 + random.nextDouble() * 0.7,
                 pos.getZ() + 0.5 + front.getStepZ() * out + side.getStepZ() * across,
-                front.getStepX() * 0.08, 0, front.getStepZ() * 0.08);
+                front.getStepX() * speed, 0, front.getStepZ() * speed);
     }
 
     /**

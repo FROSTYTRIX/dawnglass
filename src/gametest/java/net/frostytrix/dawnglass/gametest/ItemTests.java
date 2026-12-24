@@ -6,8 +6,10 @@ import java.io.UncheckedIOException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Stream;
 
 import net.frostytrix.dawnglass.Dawnglass;
 import net.frostytrix.dawnglass.ModContent;
@@ -43,15 +45,34 @@ final class ItemTests {
     private ItemTests() {
     }
 
+    /** What the client passes for a plain tooltip, with or without Shift held. */
+    private record Flag(boolean hasShiftDown) implements TooltipFlag {
+        @Override
+        public boolean isAdvanced() {
+            return false;
+        }
+
+        @Override
+        public boolean isCreative() {
+            return false;
+        }
+    }
+
     static void addTo(TestIndex index) {
         index.test("recipe_crafts_one_clear_pane", ItemTests::recipeCraftsOneClearPane, 20);
+        index.test("rinse_needs_one_filled_pane_alone", ItemTests::rinseNeedsOneFilledPaneAlone, 20);
+        index.test("rinse_unlock_loads", ItemTests::rinseUnlockLoads, 20);
         index.test("clear_pane_stacks_after_use", ItemTests::clearPaneStacksAfterUse, 20);
         index.test("texts_match_the_language_file", ItemTests::textsMatchTheLanguageFile, 20);
         for (GlassClimate climate : GlassClimate.values()) {
             String name = climate.getSerializedName();
             index.test("breaking_keeps_climate_" + name, helper -> breakingKeepsClimate(helper, climate), 20);
             index.test("placing_restores_climate_" + name, helper -> placingRestoresClimate(helper, climate), 20);
-            index.test("tooltip_lines_" + name, helper -> tooltipLines(helper, climate), 20);
+            index.test("tooltip_lines_" + name, helper -> tooltipLines(helper, climate, false), 20);
+            index.test("tooltip_lines_with_shift_" + name, helper -> tooltipLines(helper, climate, true), 20);
+            if (climate != GlassClimate.CLEAR) {
+                index.test("rinse_clears_" + name, helper -> rinseClears(helper, climate), 20);
+            }
         }
     }
 
@@ -60,6 +81,32 @@ final class ItemTests {
         helper.assertTrue(crafted.is(ModContent.DAWNGLASS_ITEM.get()), "the recipe should give a dawnglass");
         helper.assertValueEqual(crafted.getCount(), 1, "panes crafted");
         assertClimate(helper, crafted, GlassClimate.CLEAR);
+        helper.succeed();
+    }
+
+    private static void rinseClears(GameTestHelper helper, GlassClimate climate) {
+        ItemStack pane = DawnglassItem.of(climate);
+        ItemStack rinsed = craft(helper, 1, 1, pane).orElseThrow(() -> helper.assertionException("a filled pane should rinse"));
+        helper.assertTrue(ItemStack.matches(rinsed, DawnglassItem.of(GlassClimate.CLEAR)), "rinsing should give one plain clear pane");
+
+        pane.set(DataComponents.CUSTOM_NAME, Component.literal("Kitchen"));
+        helper.assertTrue(craft(helper, 1, 1, pane).isPresent(), "a renamed pane should rinse too");
+        helper.succeed();
+    }
+
+    private static void rinseNeedsOneFilledPaneAlone(GameTestHelper helper) {
+        ItemStack clear = DawnglassItem.of(GlassClimate.CLEAR);
+        ItemStack cold = DawnglassItem.of(GlassClimate.COLD);
+        helper.assertTrue(craft(helper, 1, 1, clear).isEmpty(), "a clear pane should craft into nothing");
+        helper.assertTrue(craft(helper, 2, 1, cold, clear).isEmpty(), "a filled and a clear pane should craft into nothing");
+        helper.assertTrue(craft(helper, 2, 1, cold, cold).isEmpty(), "two filled panes should craft into nothing");
+        helper.succeed();
+    }
+
+    /** A mistake in the file only shows as a line in the log, and the recipe would never reach the recipe book. */
+    private static void rinseUnlockLoads(GameTestHelper helper) {
+        helper.assertTrue(helper.getLevel().getServer().getAdvancements().get(Dawnglass.id("recipes/misc/rinse")) != null,
+                "the advancement that unlocks rinsing should load");
         helper.succeed();
     }
 
@@ -88,14 +135,29 @@ final class ItemTests {
         helper.succeed();
     }
 
-    private static void tooltipLines(GameTestHelper helper, GlassClimate climate) {
-        List<String> expected = switch (climate) {
-            case CLEAR -> List.of("clear.hint", "clear.signs");
-            case COLD -> List.of("cold.hint", "reach", "use", "cold.frogs");
-            case WET -> List.of("wet.hint", "reach", "use");
-            case DRY -> List.of("dry.hint", "reach", "use", "dry.frogs");
+    private static void tooltipLines(GameTestHelper helper, GlassClimate climate, boolean shift) {
+        List<String> always = switch (climate) {
+            case CLEAR -> List.of("clear.hint", "clear.signs", "clear.several");
+            case COLD -> List.of("cold.hint", "reach");
+            case WET -> List.of("wet.hint", "reach");
+            case DRY -> List.of("dry.hint", "reach");
+            case KILNED -> List.of("kilned.hint", "reach");
+            case SALTED -> List.of("salted.hint", "reach");
+            case HUSHED -> List.of("hushed.hint");
+            case STILLED -> List.of("stilled.hint", "reach");
         };
-        helper.assertValueEqual(tooltipKeys(helper, climate), expected.stream().map(key -> TEXT + "." + key).toList(), "tooltip lines");
+        List<String> more = !shift ? List.of("shift") : switch (climate) {
+            case CLEAR -> List.of("clear.more");
+            case COLD -> List.of("cold.more", "cold.pressed", "cold.frogs", "spawner", "flat", "signal", "side_by_side");
+            case WET -> List.of("wet.more", "wet.pressed", "spawner", "flat", "signal", "side_by_side");
+            case DRY -> List.of("dry.more", "dry.pressed", "dry.frogs", "spawner", "flat", "signal", "side_by_side");
+            case KILNED -> List.of("kilned.more", "flat", "signal", "side_by_side");
+            case SALTED -> List.of("salted.more", "flat", "signal", "side_by_side");
+            case HUSHED -> List.of("hushed.more");
+            case STILLED -> List.of("stilled.more", "flat");
+        };
+        List<String> expected = Stream.concat(always.stream(), more.stream()).map(key -> TEXT + "." + key).toList();
+        helper.assertValueEqual(tooltipKeys(helper, climate, shift), expected, "tooltip lines");
         helper.succeed();
     }
 
@@ -105,7 +167,8 @@ final class ItemTests {
         for (GlassClimate climate : GlassClimate.values()) {
             ItemStack stack = DawnglassItem.of(climate);
             asked.add(key(stack.getItem().getName(stack)));
-            asked.addAll(tooltipKeys(helper, climate));
+            asked.addAll(tooltipKeys(helper, climate, false));
+            asked.addAll(tooltipKeys(helper, climate, true));
         }
         Map<String, String> texts = englishTexts();
         helper.assertValueEqual(new TreeSet<>(texts.keySet()), asked, "keys in en_us.json");
@@ -114,8 +177,8 @@ final class ItemTests {
     }
 
     /** The keys of our own lines, in order, from the tooltip a player sees. */
-    private static List<String> tooltipKeys(GameTestHelper helper, GlassClimate climate) {
-        return DawnglassItem.of(climate).getTooltipLines(Item.TooltipContext.of(helper.getLevel()), null, TooltipFlag.NORMAL).stream()
+    private static List<String> tooltipKeys(GameTestHelper helper, GlassClimate climate, boolean shift) {
+        return DawnglassItem.of(climate).getTooltipLines(Item.TooltipContext.of(helper.getLevel()), null, new Flag(shift)).stream()
                 .map(ItemTests::key)
                 .filter(key -> key.startsWith(TEXT + "."))
                 .toList();
@@ -137,11 +200,15 @@ final class ItemTests {
     }
 
     private static ItemStack craft(GameTestHelper helper) {
-        CraftingInput column = CraftingInput.of(1, 3,
-                List.of(new ItemStack(Items.COPPER_INGOT), new ItemStack(Items.GLASS_PANE), new ItemStack(Items.COPPER_INGOT)));
-        return helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, column, helper.getLevel())
-                .map(recipe -> recipe.value().assemble(column))
+        return craft(helper, 1, 3, new ItemStack(Items.COPPER_INGOT), new ItemStack(Items.GLASS_PANE), new ItemStack(Items.COPPER_INGOT))
                 .orElseThrow(() -> helper.assertionException("no recipe matches copper, glass pane, copper in a column"));
+    }
+
+    /** What these items craft into, or nothing if no recipe matches. */
+    private static Optional<ItemStack> craft(GameTestHelper helper, int width, int height, ItemStack... items) {
+        CraftingInput grid = CraftingInput.of(width, height, List.of(items));
+        return helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, grid, helper.getLevel())
+                .map(recipe -> recipe.value().assemble(grid));
     }
 
     /** Breaks a pane with nothing in hand and returns the one stack it dropped. */

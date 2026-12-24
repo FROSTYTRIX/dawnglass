@@ -44,6 +44,34 @@ class ClimateTest {
         assertEquals(Climate.CLEAR, Climate.of(!SNOWS, RAINS, 2.0F, 0.0F));
     }
 
+    @ParameterizedTest(name = "evaporates {0}, deep dark {1}, end {2}, ocean {3}, sky {4}")
+    @CsvSource({
+            "true,  false, false, false, false, KILNED",
+            "true,  false, false, false, true,  KILNED",
+            "false, true,  false, false, false, HUSHED",
+            "false, true,  false, false, true,  HUSHED",
+            "false, false, true,  false, true,  STILLED",
+            "false, false, true,  false, false, CLEAR",
+            "false, false, false, true,  true,  SALTED",
+            "false, false, false, true,  false, CLEAR",
+            "false, false, false, false, true,  CLEAR",
+            "false, false, false, false, false, CLEAR",
+    })
+    void eachPlaceGivesItsOwnClimate(boolean evaporates, boolean deepDark, boolean end, boolean ocean, boolean sky, Climate expected) {
+        assertEquals(expected, Climate.ofPlace(evaporates, deepDark, end, ocean, sky));
+    }
+
+    /** A modded biome can be several of these at once. */
+    @ParameterizedTest
+    @CsvSource({
+            "true,  true,  true,  true,  KILNED",
+            "false, true,  true,  true,  HUSHED",
+            "false, false, true,  true,  STILLED",
+    })
+    void placesAreCheckedInAFixedOrder(boolean evaporates, boolean deepDark, boolean end, boolean ocean, Climate expected) {
+        assertEquals(expected, Climate.ofPlace(evaporates, deepDark, end, ocean, true));
+    }
+
     // Vanilla 26.3 overworld values: temperature, downfall, has_precipitation. None of these see snow at sea level.
     @ParameterizedTest(name = "{0}")
     @CsvSource({

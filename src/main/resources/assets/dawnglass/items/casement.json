@@ -1,0 +1,62 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:block_state",
+    "block_state_property": "climate",
+    "cases": [
+      {
+        "when": "cold",
+        "model": {
+          "type": "minecraft:model",
+          "model": "dawnglass:item/casement_cold"
+        }
+      },
+      {
+        "when": "wet",
+        "model": {
+          "type": "minecraft:model",
+          "model": "dawnglass:item/casement_wet"
+        }
+      },
+      {
+        "when": "dry",
+        "model": {
+          "type": "minecraft:model",
+          "model": "dawnglass:item/casement_dry"
+        }
+      },
+      {
+        "when": "kilned",
+        "model": {
+          "type": "minecraft:model",
+          "model": "dawnglass:item/casement_kilned"
+        }
+      },
+      {
+        "when": "salted",
+        "model": {
+          "type": "minecraft:model",
+          "model": "dawnglass:item/casement_salted"
+        }
+      },
+      {
+        "when": "hushed",
+        "model": {
+          "type": "minecraft:model",
+          "model": "dawnglass:item/casement_hushed"
+        }
+      },
+      {
+        "when": "stilled",
+        "model": {
+          "type": "minecraft:model",
+          "model": "dawnglass:item/casement_stilled"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "dawnglass:item/casement_clear"
+    }
+  }
+}

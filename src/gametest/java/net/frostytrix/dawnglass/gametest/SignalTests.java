@@ -41,6 +41,8 @@ final class SignalTests {
         index.test("signal_stays_on_while_working", SignalTests::staysOnWhileWorking, 450);
         index.test("signal_off_when_blocked", SignalTests::offWhenBlocked, 300);
         index.test("signal_off_when_clear", SignalTests::offWhenClear, 300);
+        index.test("signal_off_when_hushed", helper -> offForGood(helper, GlassClimate.HUSHED), 300);
+        index.test("signal_off_when_stilled", helper -> offForGood(helper, GlassClimate.STILLED), 300);
         index.test("signal_ignores_farmland", SignalTests::ignoresFarmland, 300);
         index.test("signal_survives_reload", SignalTests::survivesReload, 300);
         index.test("signal_reaches_comparator", SignalTests::reachesComparator, 300);
@@ -95,6 +97,16 @@ final class SignalTests {
     private static void offWhenClear(GameTestHelper helper) {
         almostFullCauldron(helper);
         placePane(helper, GlassClimate.CLEAR);
+        helper.startSequence()
+                .thenExecuteFor(TWO_PULSES, () -> assertSignal(helper, 0))
+                .thenExecute(() -> assertCauldron(helper, 2))
+                .thenSucceed();
+    }
+
+    /** These climates only prevent things. They never change a block, so there is nothing to signal. */
+    private static void offForGood(GameTestHelper helper, GlassClimate climate) {
+        almostFullCauldron(helper);
+        placePane(helper, climate);
         helper.startSequence()
                 .thenExecuteFor(TWO_PULSES, () -> assertSignal(helper, 0))
                 .thenExecute(() -> assertCauldron(helper, 2))
