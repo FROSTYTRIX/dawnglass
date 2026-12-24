@@ -153,7 +153,7 @@ A dimension with no clock of its own (the Nether) uses the Overworld's dawns, fo
 
 | Climate | What it does | Comparator |
 |---|---|---|
-| kilned, a furnace, blast furnace or smoker right in front | if it is out, can cook and has room, it burns for a pulse. No flicker between pulses. Its own fuel is never used up for this, and while that burns the pane waits | 15 while it heats |
+| kilned, a furnace, blast furnace or smoker right in front | if it is out, can cook and has room, it burns for a pulse. No flicker between pulses. Its own fuel is never used up for this: the pane waits while a burning piece lasts until the next pulse, then takes over | 15 while it heats |
 | kilned, anything else in front | bakes the nearest block in the usual reach that is in the block tag `dawnglass:bakes`: cobblestone, cobbled deepslate, sand, red sand, clay. The result is the furnace recipe's | 15 if it changed one |
 | salted | sets all concrete powder in reach at once, and ages the least aged unwaxed copper in reach by one stage, nearest first. Both halves of doors and double chests together; open chests wait. Bulbs, waxed copper and statues are left alone | 15 if a block changed |
 | salted | gives Conduit Power for 13 seconds to players whose eyes are under water within 16 blocks, through walls | never |
@@ -201,6 +201,9 @@ there does so at its next update.
 **Rinse.** One filled pane alone in the crafting grid gives a clear one.
 
 **Tooltips.** Short by default, plus "Hold Shift for more". Holding Shift shows the extra uses. All texts are in `en_us.json`.
+
+**Limits.** Hushed glass doesn't stop phantoms, which vanilla spawns another way, high above players under open sky · a frozen
+ocean gives cold where it snows at that exact spot and salted elsewhere · stilled glass lets lava's random ticks through on purpose.
 
 ### Waves
 

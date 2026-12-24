@@ -9,11 +9,11 @@ To resume: read this file, then `DESIGN.md` for the rules and owners, then `git 
 | Step | State |
 |---|---|
 | Council, design, texts, access transformer, mixin config | done |
-| Wave 1: four new climates, the mark, pressed, firebreak, spawners, fits the wall, rinse, tooltips | being written |
-| Wave 2: floor glass, casement, open frames, morning wind | not started |
+| Wave 1: four new climates, the mark, pressed, firebreak, spawners, fits the wall, rinse, tooltips | done: 135 unit tests, 249 game tests |
+| Wave 2: floor glass, casement, open frames, morning wind | being written |
 | Wave 3: break-it round, code review, client pictures, cost of the mixin and of hushed glass, `PLAYTEST.md` | not started |
 
-To continue wave 1: `git status` shows which files exist. Write the missing ones from the design, then build, then the game tests.
+To continue wave 2: `git status` shows which files exist. Write the missing ones from the design, then build, then the game tests.
 
 **0.3.0 is complete, tagged `v0.3.0`, on the branch `0.3`.** A clear pane shows whether its place will work, and the tooltips say which side
 works, how far, and what stops it. No rule changed since 0.2. Build green, 113 unit tests and 124 game tests pass (the
