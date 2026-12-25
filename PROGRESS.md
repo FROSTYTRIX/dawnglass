@@ -3,6 +3,8 @@
 To resume: read this file, then `DESIGN.md` for the rules and owners, then `git log`. Build with `./gradlew build`, test with `./gradlew runGameTestServer`, play with `./gradlew runClient`.
 
 ## State
+**0.5.1 only adds the logo.**
+
 **0.5.0 makes the mod simpler, and adds the last jobs.** It is on the branch `0.5`. Gone: the difference between old and new panes, and the
 rinse recipe. New: dispensers empty the cauldrons panes fill, hushed glass quiets a noisy base, stilled glass holds sand and keeps
 coral alive, a misted pane turns dirt into mud, a casement comes apart, and one gesture turns a pane. The rules are under "New in
@@ -64,4 +66,4 @@ ticks only once its neighbours are generated.
 - Search CurseForge by hand for "Dawnglass". Nothing was found on Modrinth or by web search, but CurseForge refuses
   automated checks.
 - `mod_license` is still All Rights Reserved: choose one.
-- No logo, and no Modrinth page text.
+- The logo is drawn (`tools/draw_logo.py`) and the page text is in `docs/modrinth-page.md`. Screenshots for the gallery are missing.
