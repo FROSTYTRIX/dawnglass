@@ -3,7 +3,7 @@
 To resume: read this file, then `DESIGN.md` for the rules and owners, then `git log`. Build with `./gradlew build`, test with `./gradlew runGameTestServer`, play with `./gradlew runClient`.
 
 ## State
-**0.5.1 only adds the logo.**
+**0.5.1 and 0.5.2 only add the logo and the MIT license.**
 
 **0.5.0 makes the mod simpler, and adds the last jobs.** It is on the branch `0.5`. Gone: the difference between old and new panes, and the
 rinse recipe. New: dispensers empty the cauldrons panes fill, hushed glass quiets a noisy base, stilled glass holds sand and keeps
@@ -63,7 +63,7 @@ ticks only once its neighbours are generated.
 3. Merge into `main` once it has been played.
 
 ## Before publishing
-- Search CurseForge by hand for "Dawnglass". Nothing was found on Modrinth or by web search, but CurseForge refuses
-  automated checks.
-- `mod_license` is still All Rights Reserved: choose one.
-- The logo is drawn (`tools/draw_logo.py`) and the page text is in `docs/modrinth-page.md`. Screenshots for the gallery are missing.
+- License: MIT. The name is free on Modrinth and CurseForge (checked on 25 December 2026).
+- Don't publish on Modrinth as things stand: section 6 of its content rules (https://modrinth.com/legal/rules) doesn't allow this project.
+  Check CurseForge's own rules by hand before using it.
+- Logo: `tools/draw_logo.py`. Page draft: `docs/mod-page.md`, pictures in `docs/gallery`.
