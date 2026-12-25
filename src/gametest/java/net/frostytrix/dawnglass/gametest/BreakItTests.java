@@ -20,7 +20,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.commands.FillBiomeCommand;
@@ -118,7 +117,6 @@ final class BreakItTests {
         index.test("break_hopper", BreakItTests::hopper, 100);
         index.test("break_dispenser", BreakItTests::dispenser, 60);
 
-        index.test("break_pane_saved_by_0_1", BreakItTests::paneSavedByFirstVersion, 300);
         index.test("break_signal_over_chunk_unload", BreakItTests::signalOverChunkUnload, 20_000);
         index.test("break_signal_through_solid_block", BreakItTests::signalThroughSolidBlock, 500);
         index.test("break_pane_behind_solid_block_destroyed", BreakItTests::paneBehindSolidBlockDestroyed, 300);
@@ -144,10 +142,8 @@ final class BreakItTests {
         index.alone("break_sign_under_water", BreakItTests::signUnderWater, 400);
         index.test("break_sign_nether_and_end", BreakItTests::signNetherAndEnd, 100);
 
-        index.alone("break_pane_of_0_3_by_the_sea", BreakItTests::paneSavedByThirdVersion, 800);
         index.alone("break_learning_over_chunk_unload", BreakItTests::learningOverChunkUnload, 20_000);
         index.alone("break_learning_in_the_real_end", BreakItTests::learningInTheEnd, 20000);
-        index.test("break_marked_pane_full_inventory", BreakItTests::markedPaneFullInventory, 20);
         index.alone("break_wet_and_salted_on_one_wall", BreakItTests::wetAndSaltedOnOneWall, 900);
         index.test("break_two_still_panes_one_removed", BreakItTests::twoStillPanesOneRemoved, 100);
         index.test("break_still_pane_replaced", BreakItTests::stillPaneReplaced, 100);
@@ -567,38 +563,6 @@ final class BreakItTests {
 
     // ---- Signal ----
 
-    /** What 0.1 wrote: a horizontal facing, and block entity data without "working". */
-    private static void paneSavedByFirstVersion(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        BlockPos pos = helper.absolutePos(LEFT);
-        CompoundTag properties = new CompoundTag();
-        properties.putString("climate", "wet");
-        properties.putString("facing", "north");
-        CompoundTag savedState = new CompoundTag();
-        savedState.putString("id", "dawnglass:dawnglass");
-        savedState.put("properties", properties);
-        BlockState state = NbtUtils.readBlockState(level.registryAccess().lookupOrThrow(Registries.BLOCK), savedState);
-        helper.assertValueEqual(state, pane(GlassClimate.WET, Direction.NORTH), "block state saved by 0.1");
-
-        CompoundTag saved = new CompoundTag();
-        saved.putString("id", "dawnglass:dawnglass");
-        saved.putInt("x", pos.getX());
-        saved.putInt("y", pos.getY());
-        saved.putInt("z", pos.getZ());
-        saved.putLong("placed_at", 0L);
-        BlockPos cauldron = LEFT.north();
-        helper.setBlock(cauldron, Blocks.CAULDRON);
-        helper.setBlock(LEFT, state);
-        BlockEntity loaded = BlockEntity.loadStatic(pos, state, saved, level.registryAccess());
-        helper.assertTrue(loaded instanceof DawnglassBlockEntity, "the pane saved by 0.1 could not be loaded");
-        level.setBlockEntity(loaded);
-        helper.assertFalse(isWorking(helper, LEFT), "a pane saved by 0.1 loaded as working");
-        helper.startSequence()
-                .thenWaitUntil(() -> helper.assertBlockState(cauldron, water(1)))
-                .thenExecute(() -> helper.assertTrue(isWorking(helper, LEFT), "the pane worked, but its signal stayed off"))
-                .thenSucceed();
-    }
-
     /** A pane with 25 tiles left to snow on is unloaded while working. Its comparator must never see the signal drop. */
     private static void signalOverChunkUnload(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
@@ -958,58 +922,18 @@ final class BreakItTests {
         Biome.ClimateSettings hot = nether.getBiome(pos).value().getModifiedClimateSettings();
         helper.assertValueEqual(Climate.of(false, hot.hasPrecipitation(), hot.temperature(), hot.downfall()), Climate.DRY,
                 "climate of the Nether biome alone");
-        helper.assertValueEqual(DawnglassBlockEntity.climateAtDawn(nether, pos), GlassClimate.CLEAR, "sign in the Nether");
+        helper.assertValueEqual(DawnglassBlockEntity.climateAtDawn(nether, pos), GlassClimate.KILNED, "sign in the Nether");
 
         BlockPos high = pos.atY(200);
         end.getChunk(0, 0);
         helper.assertTrue(end.canSeeSky(high), "the End has no open sky here, so this test proves nothing");
-        helper.assertValueEqual(DawnglassBlockEntity.climateAtDawn(end, high), GlassClimate.CLEAR, "sign in the End");
+        helper.assertValueEqual(DawnglassBlockEntity.climateAtDawn(end, high), GlassClimate.STILLED, "sign in the End");
         helper.succeed();
     }
 
-    // ---- 0.4: learning and the mark ----
+    // ---- 0.4: learning ----
 
-    /** Saved without the mark, it must stay clear by the sea. Broken and hung again, it is a new pane and learns. */
-    private static void paneSavedByThirdVersion(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        CollectingTests.prepare(helper, Biomes.OCEAN);
-        CompoundTag properties = new CompoundTag();
-        properties.putString("climate", "clear");
-        properties.putString("facing", "south");
-        CompoundTag savedState = new CompoundTag();
-        savedState.putString("id", "dawnglass:dawnglass");
-        savedState.put("properties", properties);
-        BlockState old = NbtUtils.readBlockState(level.registryAccess().lookupOrThrow(Registries.BLOCK), savedState);
-        helper.assertValueEqual(old, pane(GlassClimate.CLEAR, Direction.SOUTH), "block state saved by 0.3");
-
-        BlockPos pos = helper.absolutePos(LEFT);
-        CompoundTag saved = new CompoundTag();
-        saved.putString("id", "dawnglass:dawnglass");
-        saved.putInt("x", pos.getX());
-        saved.putInt("y", pos.getY());
-        saved.putInt("z", pos.getZ());
-        saved.putLong("placed_at", CollectingTests.TODAY);
-        saved.putBoolean("working", false);
-        helper.setBlock(LEFT, old);
-        BlockEntity loaded = BlockEntity.loadStatic(pos, old, saved, level.registryAccess());
-        helper.assertTrue(loaded instanceof DawnglassBlockEntity, "the pane saved by 0.3 could not be loaded");
-        level.setBlockEntity(loaded);
-        placeClear(helper, RIGHT);
-
-        helper.startSequence()
-                .thenExecuteAfter(CollectingTests.A_WHILE, () -> helper.setTime(CollectingTests.TOMORROW))
-                .thenWaitUntil(() -> assertClimate(helper, RIGHT, GlassClimate.SALTED))
-                .thenExecuteAfter(SETTLE, () -> {
-                    assertClimate(helper, LEFT, GlassClimate.CLEAR);
-                    helper.setBlock(LEFT, Blocks.AIR);
-                    placeClear(helper, LEFT);
-                })
-                .thenExecuteAfter(CollectingTests.A_WHILE, () -> helper.setTime(CollectingTests.TOMORROW + 24_000))
-                .thenWaitUntil(() -> assertClimate(helper, LEFT, GlassClimate.SALTED))
-                .thenSucceed();
-    }
-
-    /** The mark and a changed spawner both have to come back with the chunk. */
+    /** A night spent waiting and a changed spawner both have to come back with the chunk. */
     private static void learningOverChunkUnload(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos pos = farMiddle(helper, 192);
@@ -1023,10 +947,10 @@ final class BreakItTests {
                 .thenExecute(() -> {
                     fillBiome(helper, Biomes.OCEAN, pos.offset(-4, -4, -4), pos.offset(4, 4, 4));
                     helper.setTime(EVENING);
-                    level.setBlockAndUpdate(pos, marked(GlassClimate.CLEAR, Direction.NORTH));
+                    level.setBlockAndUpdate(pos, pane(GlassClimate.CLEAR, Direction.NORTH));
                     level.setBlockAndUpdate(spawner, Blocks.SPAWNER.defaultBlockState());
                     ((SpawnerBlockEntity) level.getBlockEntity(spawner)).setEntityId(EntityTypes.SKELETON, level.getRandom());
-                    level.setBlockAndUpdate(presser, marked(GlassClimate.COLD, Direction.NORTH));
+                    level.setBlockAndUpdate(presser, pane(GlassClimate.COLD, Direction.NORTH));
                 })
                 .thenWaitUntil(() -> assertSpawns(helper, spawner, EntityTypes.STRAY))
                 .thenExecute(() -> level.setBlockAndUpdate(presser, Blocks.AIR.defaultBlockState()))
@@ -1042,7 +966,7 @@ final class BreakItTests {
                     level.setChunkForced(chunk.x(), chunk.z(), true);
                 })
                 .thenWaitUntil(() -> assertTicking(helper, pos, "after the reload"))
-                .thenWaitUntil(() -> helper.assertValueEqual(level.getBlockState(pos), marked(GlassClimate.SALTED, Direction.NORTH),
+                .thenWaitUntil(() -> helper.assertValueEqual(level.getBlockState(pos), pane(GlassClimate.SALTED, Direction.NORTH),
                         "the pane after a dawn spent unloaded"))
                 .thenExecute(() -> {
                     assertSpawns(helper, spawner, EntityTypes.STRAY);
@@ -1057,8 +981,7 @@ final class BreakItTests {
     private static void learningInTheEnd(GameTestHelper helper) {
         ServerLevel end = helper.getLevel().getServer().getLevel(Level.END);
         helper.assertTrue(end != null, "the test server has no End, so this test proves nothing");
-        BlockPos fresh = new BlockPos(6, 200, 8);
-        BlockPos old = new BlockPos(10, 200, 8);
+        BlockPos pos = new BlockPos(6, 200, 8);
         helper.setTime(CollectingTests.TODAY);
         setEndTime(end, CollectingTests.TODAY);
         end.setChunkForced(0, 0, true);
@@ -1067,49 +990,26 @@ final class BreakItTests {
                 end.getChunk(x, z);
             }
         }
-        end.setBlockAndUpdate(fresh, marked(GlassClimate.CLEAR, Direction.NORTH));
-        end.setBlockAndUpdate(old, pane(GlassClimate.CLEAR, Direction.NORTH));
+        end.setBlockAndUpdate(pos, pane(GlassClimate.CLEAR, Direction.NORTH));
         helper.startSequence()
-                .thenWaitUntil(() -> {
-                    for (BlockPos pos : List.of(fresh, old)) {
-                        helper.assertTrue(end.getBlockEntity(pos) instanceof DawnglassBlockEntity pane && pane.placedAt() != null,
-                                "the panes never ticked in the End");
-                    }
-                })
-                .thenWaitUntil(() -> helper.assertValueEqual(DawnglassBlockEntity.climateAtDawn(end, fresh), GlassClimate.STILLED,
+                .thenWaitUntil(() -> helper.assertTrue(
+                        end.getBlockEntity(pos) instanceof DawnglassBlockEntity pane && pane.placedAt() != null,
+                        "the pane never ticked in the End"))
+                .thenWaitUntil(() -> helper.assertValueEqual(DawnglassBlockEntity.climateAtDawn(end, pos), GlassClimate.STILLED,
                         "sign in the End"))
-                .thenExecuteAfter(CollectingTests.A_WHILE, () -> {
-                    helper.assertValueEqual(end.getBlockState(fresh).getValue(DawnglassBlock.CLIMATE), GlassClimate.CLEAR,
-                            "climate before dawn");
-                    helper.setTime(CollectingTests.TOMORROW);
-                })
-                .thenWaitUntil(() -> helper.assertValueEqual(end.getBlockState(fresh).getValue(DawnglassBlock.CLIMATE),
-                        GlassClimate.STILLED, "climate after a dawn in the Overworld"))
                 .thenExecute(() -> setEndTime(end, CollectingTests.TOMORROW))
                 .thenExecuteAfter(CollectingTests.A_WHILE, () -> {
-                    helper.assertValueEqual(end.getBlockState(old).getValue(DawnglassBlock.CLIMATE), GlassClimate.CLEAR,
-                            "climate of the old pane");
-                    end.setBlockAndUpdate(fresh, Blocks.AIR.defaultBlockState());
-                    end.setBlockAndUpdate(old, Blocks.AIR.defaultBlockState());
+                    helper.assertValueEqual(end.getBlockState(pos).getValue(DawnglassBlock.CLIMATE), GlassClimate.CLEAR,
+                            "climate after a dawn in the End alone");
+                    helper.setTime(CollectingTests.TOMORROW);
+                })
+                .thenWaitUntil(() -> helper.assertValueEqual(end.getBlockState(pos).getValue(DawnglassBlock.CLIMATE),
+                        GlassClimate.STILLED, "climate after a dawn in the Overworld"))
+                .thenExecute(() -> {
+                    end.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
                     end.setChunkForced(0, 0, false);
                 })
                 .thenSucceed();
-    }
-
-    /** With one slot left for them, a pane hung before 0.4 and one hung since must share it. */
-    private static void markedPaneFullInventory(GameTestHelper helper) {
-        Inventory inventory = helper.makeMockPlayer(GameType.SURVIVAL).getInventory();
-        for (int slot = 0; slot < Inventory.INVENTORY_SIZE; slot++) {
-            inventory.setItem(slot, new ItemStack(Items.DIRT, 64));
-        }
-        inventory.setItem(0, ItemStack.EMPTY);
-        for (BlockState broken : List.of(pane(GlassClimate.COLD, Direction.NORTH), marked(GlassClimate.COLD, Direction.EAST))) {
-            for (ItemStack drop : Block.getDrops(broken, helper.getLevel(), helper.absolutePos(LEFT), null)) {
-                helper.assertTrue(inventory.add(drop), "a pane didn't join the stack");
-            }
-        }
-        helper.assertValueEqual(inventory.getItem(0).getCount(), 2, "cold panes in the one slot");
-        helper.succeed();
     }
 
     // ---- 0.4: still and hush ----
@@ -1122,8 +1022,8 @@ final class BreakItTests {
         BlockPos powder = new BlockPos(5, 1, 3);
         helper.setBlock(cauldron, Blocks.CAULDRON);
         helper.setBlock(powder, Blocks.CONCRETE_POWDER.pick(DyeColor.WHITE));
-        helper.setBlock(wet, marked(GlassClimate.WET, Direction.NORTH));
-        helper.setBlock(salted, marked(GlassClimate.SALTED, Direction.NORTH));
+        helper.setBlock(wet, pane(GlassClimate.WET, Direction.NORTH));
+        helper.setBlock(salted, pane(GlassClimate.SALTED, Direction.NORTH));
         helper.startSequence()
                 .thenWaitUntil(() -> {
                     helper.assertBlockPresent(Blocks.CONCRETE.pick(DyeColor.WHITE), powder);
@@ -1197,7 +1097,7 @@ final class BreakItTests {
         helper.startSequence()
                 .thenWaitUntil(() -> assertTicking(helper, pane, "before the unload"))
                 .thenExecute(() -> {
-                    level.setBlockAndUpdate(pane, marked(GlassClimate.HUSHED, Direction.NORTH));
+                    level.setBlockAndUpdate(pane, pane(GlassClimate.HUSHED, Direction.NORTH));
                     assertSpawnCheck(helper, mob, MobSpawnEvent.PositionCheck.Result.FAIL, "over the edge");
                     assertSpawnCheck(helper, mob.west(), MobSpawnEvent.PositionCheck.Result.DEFAULT, "17 blocks away");
                     level.setChunkForced(chunk.x(), chunk.z(), false);
@@ -1227,7 +1127,7 @@ final class BreakItTests {
         cart.snapTo(Vec3.atBottomCenterOf(front));
         cart.getSpawner().setEntityId(EntityTypes.SKELETON, level, level.getRandom(), front);
         level.addFreshEntity(cart);
-        helper.setBlock(LEFT, marked(GlassClimate.COLD, Direction.EAST));
+        helper.setBlock(LEFT, pane(GlassClimate.COLD, Direction.EAST));
         CompoundTag before = savedSpawner(level, cart);
         helper.assertTrue(before.toString().contains("minecraft:skeleton"), "the minecart holds no skeleton: " + before);
         helper.assertFalse(SpawnerGlass.press(level, helper.absolutePos(LEFT), Direction.EAST, Climate.COLD),
@@ -1388,8 +1288,8 @@ final class BreakItTests {
         BlockPos waiting = slot.west();
         BlockPos piston = waiting.west();
         BlockPos power = piston.west();
-        helper.setBlock(slot.south(), marked(GlassClimate.WET, Direction.NORTH));
-        helper.setBlock(slot.north(), marked(GlassClimate.DRY, Direction.SOUTH));
+        helper.setBlock(slot.south(), pane(GlassClimate.WET, Direction.NORTH));
+        helper.setBlock(slot.north(), pane(GlassClimate.DRY, Direction.SOUTH));
         helper.setBlock(piston, Blocks.PISTON.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.EAST));
         helper.setBlock(waiting, Blocks.COBBLESTONE);
         helper.setBlock(power, Blocks.REDSTONE_BLOCK);
@@ -1409,8 +1309,8 @@ final class BreakItTests {
     /** Each pane does one step, whichever comes first. */
     private static void pressedPairInOneTick(GameTestHelper helper) {
         BlockPos slot = new BlockPos(5, 1, 5);
-        helper.setBlock(slot.south(), marked(GlassClimate.WET, Direction.NORTH));
-        helper.setBlock(slot.north(), marked(GlassClimate.DRY, Direction.SOUTH));
+        helper.setBlock(slot.south(), pane(GlassClimate.WET, Direction.NORTH));
+        helper.setBlock(slot.north(), pane(GlassClimate.DRY, Direction.SOUTH));
         for (boolean wetFirst : new boolean[] {true, false}) {
             helper.setBlock(slot, Blocks.COBBLESTONE);
             pressOnce(helper, slot, wetFirst);
@@ -1582,10 +1482,6 @@ final class BreakItTests {
         FillBiomeCommand.fill(level, pos.offset(-4, -4, -4), pos.offset(4, 4, 4),
                 level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.DESERT));
         helper.assertTrue(level.getBiome(pos).is(Biomes.DESERT), "the far chunk isn't a desert");
-    }
-
-    private static BlockState marked(GlassClimate climate, Direction front) {
-        return pane(climate, front).setValue(DawnglassBlock.PLACED_SINCE_0_4, true);
     }
 
     private static void pressOnce(GameTestHelper helper, BlockPos slot, boolean wet) {

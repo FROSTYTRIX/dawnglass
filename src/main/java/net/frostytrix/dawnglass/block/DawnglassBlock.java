@@ -64,11 +64,6 @@ public class DawnglassBlock extends Block implements EntityBlock {
     /** Any horizontal side, down for a pane hung flat, or up for one laid on the floor. */
     public static final EnumProperty<Direction> FACING = BlockStateProperties.FACING;
     public static final EnumProperty<GlassClimate> CLIMATE = EnumProperty.create("climate", GlassClimate.class);
-    /**
-     * Whether a player placed this pane in 0.4 or later. Panes saved before then load without it, and so as false: they keep
-     * doing exactly what they did.
-     */
-    public static final BooleanProperty PLACED_SINCE_0_4 = BooleanProperty.create("placed_since_0_4");
     /** Whether shears took off the frame. Only the look changes. */
     public static final BooleanProperty TRIMMED = BooleanProperty.create("trimmed");
 
@@ -98,18 +93,12 @@ public class DawnglassBlock extends Block implements EntityBlock {
         registerDefaultState(stateDefinition.any()
                 .setValue(FACING, Direction.NORTH)
                 .setValue(CLIMATE, GlassClimate.CLEAR)
-                .trySetValue(PLACED_SINCE_0_4, false)
                 .trySetValue(TRIMMED, false));
     }
 
     /** Whether this is a pane that holds a climate and lets it out. */
     public static boolean isAtWork(BlockState state) {
         return state.getBlock() instanceof DawnglassBlock && state.getValue(CLIMATE) != GlassClimate.CLEAR && !isOpen(state);
-    }
-
-    /** Whether this pane may do what 0.4 added. Glass blocks without the mark are newer than it, so they may. */
-    public static boolean isMarked(BlockState state) {
-        return state.getBlock() instanceof DawnglassBlock && state.getValueOrElse(PLACED_SINCE_0_4, true);
     }
 
     /** An open pane rests. Only glass on hinges can open. */
@@ -119,7 +108,7 @@ public class DawnglassBlock extends Block implements EntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, CLIMATE, PLACED_SINCE_0_4, TRIMMED);
+        builder.add(FACING, CLIMATE, TRIMMED);
     }
 
     /**
@@ -128,7 +117,7 @@ public class DawnglassBlock extends Block implements EntityBlock {
      */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return defaultBlockState().setValue(FACING, frontFor(context)).setValue(PLACED_SINCE_0_4, true);
+        return defaultBlockState().setValue(FACING, frontFor(context));
     }
 
     protected static Direction frontFor(BlockPlaceContext context) {
@@ -167,24 +156,21 @@ public class DawnglassBlock extends Block implements EntityBlock {
         return true;
     }
 
-    /** Sneaking with empty hands lays an upright pane on the floor, or stands it up again, facing the player. */
+    /** Sneaking with empty hands turns a pane: upright, floor, ceiling, then upright again, facing the player. */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        Direction front = state.getValue(FACING);
         boolean emptyHands = player.getMainHandItem().isEmpty() && player.getOffhandItem().isEmpty();
-        if (front == Direction.DOWN || !player.isSecondaryUseActive() || !emptyHands || !player.mayBuild()) {
+        if (!player.isSecondaryUseActive() || !emptyHands || !player.mayBuild()) {
             return InteractionResult.PASS;
         }
 
-        // Standing a pane up moves nobody, like a door that closes on someone: they can still walk out.
-        List<Entity> standing = front == Direction.UP ? List.of() : standingOnFloor(level, pos);
-        // Nobody gets their head pushed into the ceiling: the pane waits until they step aside.
-        if (standing.stream().anyMatch(entity -> !fitsOnGlass(entity, level, pos))) {
+        List<Entity> standing = standingOnFloor(level, pos);
+        Direction front = turn(state.getValue(FACING), player, level, pos, standing);
+        if (front == state.getValue(FACING)) {
             return InteractionResult.PASS;
         }
-
-        BlockState turned = state.setValue(FACING, front == Direction.UP ? player.getDirection().getOpposite() : Direction.UP);
-        if (!level.isClientSide()) {
+        BlockState turned = state.setValue(FACING, front);
+        if (front == Direction.UP && !level.isClientSide()) {
             for (Entity entity : standing) {
                 entity.teleportRelative(0, liftOnto(entity, pos), 0);
             }
@@ -196,13 +182,32 @@ public class DawnglassBlock extends Block implements EntityBlock {
         return InteractionResult.SUCCESS;
     }
 
+    /** The next position that leaves everyone room. */
+    private static Direction turn(Direction front, Player player, Level level, BlockPos pos, List<Entity> standing) {
+        // Nobody gets their head pushed into the ceiling.
+        if (front.getAxis().isHorizontal() && standing.stream().allMatch(entity -> fitsOnGlass(entity, level, pos))) {
+            return Direction.UP;
+        }
+        // Hung flat, the glass would lie across whoever stands here.
+        if (front != Direction.DOWN && level.getEntities((Entity) null, FACING_DOWN.bounds().move(pos),
+                EntitySelector.NO_SPECTATORS.and(DawnglassBlock::takesRoom)).isEmpty()) {
+            return Direction.DOWN;
+        }
+        // An upright pane moves nobody, like a door that closes on someone: they can still walk out.
+        return player.getDirection().getOpposite();
+    }
+
     /** Who stands where a floor pane would lie, and so ends up on it. A head that reaches in from below doesn't count. */
     private static List<Entity> standingOnFloor(Level level, BlockPos pos) {
         // Some floors, like a path or a slab, are lower than a full block.
         double lowestFeet = pos.getY() - 0.5;
         return level.getEntities((Entity) null, FACING_UP.bounds().move(pos), EntitySelector.NO_SPECTATORS.and(entity ->
-                entity.getY() >= lowestFeet && !(entity instanceof BlockAttachedEntity) && !entity.isPassenger()
-                        && entity.getPistonPushReaction() != PushReaction.IGNORE_ENTITY));
+                entity.getY() >= lowestFeet && takesRoom(entity) && !entity.isPassenger()));
+    }
+
+    /** Paintings, markers and the like don't. */
+    private static boolean takesRoom(Entity entity) {
+        return !(entity instanceof BlockAttachedEntity) && entity.getPistonPushReaction() != PushReaction.IGNORE_ENTITY;
     }
 
     private static double liftOnto(Entity entity, BlockPos pos) {

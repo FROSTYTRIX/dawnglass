@@ -1,6 +1,7 @@
 package net.frostytrix.dawnglass.gametest;
 
 import java.util.List;
+import java.util.Optional;
 
 import net.frostytrix.dawnglass.ModContent;
 import net.frostytrix.dawnglass.block.CasementBlock;
@@ -15,7 +16,9 @@ import net.frostytrix.dawnglass.world.ClimateEffects;
 import net.frostytrix.dawnglass.world.StillGlass;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -24,6 +27,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.biome.Biomes;
@@ -33,7 +38,6 @@ import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.TrapDoorBlock;
-import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.entity.ComparatorBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -60,8 +64,10 @@ final class CasementTests {
         for (GlassClimate climate : GlassClimate.values()) {
             String name = climate.getSerializedName();
             index.test("casement_recipe_keeps_climate_" + name, helper -> recipeKeepsClimate(helper, climate), 20);
+            index.test("casement_comes_apart_" + name, helper -> comesApart(helper, climate), 20);
             index.test("casement_drops_with_climate_" + name, helper -> dropsWithClimate(helper, climate), 20);
         }
+        index.test("only_one_casement_alone_comes_apart", CasementTests::onlyOneAloneComesApart, 20);
         index.test("casement_opens_and_closes_by_hand", CasementTests::opensAndClosesByHand, 20);
         index.test("casement_follows_redstone", CasementTests::followsRedstone, 20);
         index.test("casement_placed_beside_power_is_open", CasementTests::placedBesidePowerIsOpen, 20);
@@ -81,14 +87,56 @@ final class CasementTests {
     // Item
 
     private static void recipeKeepsClimate(GameTestHelper helper, GlassClimate climate) {
-        ItemStack trapdoor = new ItemStack(Items.COPPER_TRAPDOOR.weathering().pick(WeatheringCopper.WeatherState.UNAFFECTED));
-        CraftingInput grid = CraftingInput.of(2, 1, List.of(DawnglassItem.of(climate), trapdoor));
-        ItemStack made = helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, grid, helper.getLevel())
-                .map(recipe -> recipe.value().assemble(grid))
+        CraftingInput grid = CraftingInput.of(2, 1, List.of(DawnglassItem.of(climate), copperTrapdoor()));
+        CraftingRecipe recipe = recipeFor(helper, grid)
                 .orElseThrow(() -> helper.assertionException("a pane and a copper trapdoor should make a casement"));
-        helper.assertTrue(ItemStack.matches(made, item(climate)), "one casement of the same climate, not " + made);
+        assertSame(helper, recipe.assemble(grid), item(climate));
+        helper.assertTrue(recipe.getRemainingItems(grid).stream().allMatch(ItemStack::isEmpty), "making a casement should leave nothing");
         helper.succeed();
     }
+
+    /** The pane comes out as it went in, and the trapdoor stays: as much as the casement was made of, and no more. */
+    private static void comesApart(GameTestHelper helper, GlassClimate climate) {
+        ItemStack casement = item(climate);
+        ItemStack pane = DawnglassItem.of(climate);
+        assertComesApart(helper, casement, pane);
+
+        casement.set(DataComponents.CUSTOM_NAME, Component.literal("Kitchen"));
+        pane.set(DataComponents.CUSTOM_NAME, Component.literal("Kitchen"));
+        assertComesApart(helper, casement, pane);
+        helper.succeed();
+    }
+
+    private static void assertComesApart(GameTestHelper helper, ItemStack casement, ItemStack pane) {
+        CraftingInput grid = CraftingInput.of(1, 1, List.of(casement));
+        CraftingRecipe recipe = recipeFor(helper, grid).orElseThrow(() -> helper.assertionException("a casement should come apart"));
+        assertSame(helper, recipe.assemble(grid), pane);
+        List<ItemStack> left = recipe.getRemainingItems(grid);
+        helper.assertValueEqual(left.size(), 1, "slots left");
+        assertSame(helper, left.getFirst(), copperTrapdoor());
+    }
+
+    private static void onlyOneAloneComesApart(GameTestHelper helper) {
+        ItemStack casement = item(GlassClimate.COLD);
+        for (ItemStack other : List.of(casement, DawnglassItem.of(GlassClimate.COLD), copperTrapdoor())) {
+            helper.assertTrue(recipeFor(helper, CraftingInput.of(2, 1, List.of(casement, other))).isEmpty(),
+                    "a casement should craft into nothing with " + other);
+        }
+        helper.succeed();
+    }
+
+    private static Optional<CraftingRecipe> recipeFor(GameTestHelper helper, CraftingInput grid) {
+        return helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, grid, helper.getLevel()).map(RecipeHolder::value);
+    }
+
+    private static ItemStack copperTrapdoor() {
+        return new ItemStack(Items.COPPER_TRAPDOOR.weathering().unaffected());
+    }
+
+    private static void assertSame(GameTestHelper helper, ItemStack stack, ItemStack expected) {
+        helper.assertTrue(ItemStack.matches(stack, expected), "expected " + expected + " but got " + stack);
+    }
+
 
     private static void dropsWithClimate(GameTestHelper helper, GlassClimate climate) {
         helper.setBlock(PANE, casement(climate).setValue(CasementBlock.OPEN, true));

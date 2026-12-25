@@ -10,7 +10,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** NeoForge has no event for a block's random tick, and still glass has to refuse it. */
+/** NeoForge has no event for a block's random or scheduled ticks, and still glass has to refuse some of them. */
 @Mixin(ServerLevel.class)
 abstract class ServerLevelMixin {
     /**
@@ -23,5 +23,14 @@ abstract class ServerLevelMixin {
                     + "Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V"))
     private boolean dawnglass$unlessHeldStill(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         return state.getBlock() instanceof LiquidBlock || !StillGlass.holds(level, pos);
+    }
+
+    /** Falling and dying of drought are scheduled. A tick refused here is gone: the block waits for its next update. */
+    @WrapWithCondition(
+            method = "tickBlock",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/state/BlockState;tick("
+                    + "Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V"))
+    private boolean dawnglass$unlessHeldUpOrAlive(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        return !StillGlass.stopsScheduledTicksOf(state.getBlock()) || !StillGlass.holds(level, pos);
     }
 }

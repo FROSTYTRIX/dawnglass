@@ -17,14 +17,20 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.CoralBlock;
+import net.minecraft.world.level.block.CoralFanBlock;
+import net.minecraft.world.level.block.CoralPlantBlock;
+import net.minecraft.world.level.block.CoralWallFanBlock;
+import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.level.LevelEvent;
 
 /**
- * Still glass: blocks a stilled pane reaches get no random tick. Every random tick in the game asks {@link #holds}, so
- * this remembers where the loaded still panes are, and nothing about the blocks they hold: walls move, and the climate's
+ * Still glass: blocks a stilled pane reaches get no random tick, sand stays up and coral stays alive. Every random tick in
+ * the game asks {@link #holds}, so this remembers where the loaded still panes are, and nothing about the blocks they hold: walls move, and the climate's
  * way through a room is only true at the moment it is asked. Server thread only.
  */
 @EventBusSubscriber(modid = Dawnglass.MOD_ID)
@@ -81,6 +87,18 @@ public final class StillGlass {
             }
         }
         return false;
+    }
+
+    /**
+     * Whether still glass also stops the ticks this block schedules for itself: sand, gravel, concrete powder, anvils and the
+     * dragon egg fall in theirs, and living coral dies in its own. Everything else, redstone above all, keeps them.
+     */
+    public static boolean stopsScheduledTicksOf(Block block) {
+        return block instanceof FallingBlock
+                || block instanceof CoralBlock
+                || block instanceof CoralPlantBlock
+                || block instanceof CoralFanBlock
+                || block instanceof CoralWallFanBlock;
     }
 
     private static boolean reaches(ServerLevel level, BlockPos pane, BlockPos target) {

@@ -22,7 +22,7 @@ import net.minecraft.world.level.block.Block;
 
 /** The data files as a player meets them: every recipe can be learned and shown, and every raw block can be baked. */
 final class BreakDataTests {
-    private static final Set<String> RECIPES = Set.of("dawnglass", "casement", "rinse");
+    private static final Set<String> RECIPES = Set.of("dawnglass", "casement", "casement_apart");
 
     private BreakDataTests() {
     }

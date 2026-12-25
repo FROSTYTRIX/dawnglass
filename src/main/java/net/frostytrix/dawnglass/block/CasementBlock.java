@@ -49,7 +49,7 @@ public class CasementBlock extends DawnglassBlock {
         registerDefaultState(defaultBlockState().setValue(HINGE, Direction.NORTH).setValue(OPEN, false).setValue(POWERED, false));
     }
 
-    /** Neither trimmed nor marked: whoever finds no mark takes the pane for a new one, which every casement is. */
+    /** Without the property for a trimmed frame: a casement keeps its own. */
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING, CLIMATE, HINGE, OPEN, POWERED);

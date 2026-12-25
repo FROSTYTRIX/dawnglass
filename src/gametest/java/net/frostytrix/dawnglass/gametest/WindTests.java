@@ -37,9 +37,8 @@ final class WindTests {
 
     static void addTo(TestIndex index) {
         index.alone("wind_rises_when_dawn_gives_nothing", WindTests::risesOnlyOnFirstMorning, 300);
-        index.alone("no_wind_for_a_pane_from_before", helper -> noWind(helper, Biomes.PLAINS, false, false, GlassClimate.CLEAR), 200);
-        index.alone("no_wind_under_a_roof", helper -> noWind(helper, Biomes.PLAINS, true, true, GlassClimate.CLEAR), 200);
-        index.alone("no_wind_for_a_pane_that_learns", helper -> noWind(helper, Biomes.SWAMP, true, false, GlassClimate.WET), 200);
+        index.alone("no_wind_under_a_roof", helper -> noWind(helper, Biomes.PLAINS, true, GlassClimate.CLEAR), 200);
+        index.alone("no_wind_for_a_pane_that_learns", helper -> noWind(helper, Biomes.SWAMP, false, GlassClimate.WET), 200);
         index.alone("casement_open_at_dawn_waits_for_its_wind", WindTests::openCasementWaits, 300);
         index.alone("wind_points_to_the_nearest_place", WindTests::pointsToTheNearest, 100);
         index.alone("no_wind_without_a_place_in_range", WindTests::nothingInRange, 200);
@@ -51,7 +50,7 @@ final class WindTests {
 
     private static void risesOnlyOnFirstMorning(GameTestHelper helper) {
         CollectingTests.prepare(helper, Biomes.PLAINS);
-        helper.setBlock(PANE, CollectingTests.clear(true));
+        helper.setBlock(PANE, CollectingTests.clear());
         helper.startSequence()
                 .thenExecuteAfter(CollectingTests.A_WHILE, () -> {
                     assertWind(helper, null);
@@ -85,15 +84,14 @@ final class WindTests {
                 .thenSucceed();
     }
 
-    private static void noWind(GameTestHelper helper, ResourceKey<Biome> biome, boolean placedSince04, boolean roof,
-            GlassClimate expected) {
+    private static void noWind(GameTestHelper helper, ResourceKey<Biome> biome, boolean roof, GlassClimate expected) {
         CollectingTests.prepare(helper, biome);
         if (roof) {
             for (BlockPos pos : BlockPos.betweenClosed(PANE.offset(-2, 4, -2), PANE.offset(2, 4, 2))) {
                 helper.setBlock(pos.immutable(), Blocks.STONE);
             }
         }
-        helper.setBlock(PANE, CollectingTests.clear(placedSince04));
+        helper.setBlock(PANE, CollectingTests.clear());
         helper.startSequence()
                 .thenExecuteAfter(CollectingTests.A_WHILE, () -> helper.setTime(CollectingTests.TOMORROW))
                 .thenExecuteAfter(CollectingTests.A_WHILE, () -> {
@@ -106,7 +104,7 @@ final class WindTests {
 
     /** Two blocks of weather, the farther one in the direction the search looks at first. */
     private static void pointsToTheNearest(GameTestHelper helper) {
-        helper.setBlock(PANE, CollectingTests.clear(true));
+        helper.setBlock(PANE, CollectingTests.clear());
         BlockPos pos = helper.absolutePos(PANE);
         Rings.Offset near = new Rings.Offset(-2 * Rings.STEP, Rings.STEP);
         MorningWind.seek(helper.getLevel(), pos, (x, z) ->
@@ -118,7 +116,7 @@ final class WindTests {
     }
 
     private static void nothingInRange(GameTestHelper helper) {
-        helper.setBlock(PANE, CollectingTests.clear(true));
+        helper.setBlock(PANE, CollectingTests.clear());
         int[] points = {0};
         MorningWind.seek(helper.getLevel(), helper.absolutePos(PANE), (x, z) -> {
             points[0]++;
@@ -134,7 +132,7 @@ final class WindTests {
     private static void panesShareTheTick(GameTestHelper helper) {
         Map<Long, Integer> pointsByTick = new HashMap<>();
         for (BlockPos pos : new BlockPos[] {PANE, OTHER_PANE}) {
-            helper.setBlock(pos, CollectingTests.clear(true));
+            helper.setBlock(pos, CollectingTests.clear());
             MorningWind.seek(helper.getLevel(), helper.absolutePos(pos), (x, z) -> {
                 pointsByTick.merge(helper.getLevel().getGameTime(), 1, Integer::sum);
                 return false;
@@ -150,7 +148,7 @@ final class WindTests {
     }
 
     private static void endsWithThePane(GameTestHelper helper) {
-        helper.setBlock(PANE, CollectingTests.clear(true));
+        helper.setBlock(PANE, CollectingTests.clear());
         int[] points = {0};
         int[] before = {0};
         MorningWind.seek(helper.getLevel(), helper.absolutePos(PANE), (x, z) -> {
@@ -169,7 +167,7 @@ final class WindTests {
 
     /** The client gets the wind and nothing else, and hears when it drops. */
     private static void savedAndSent(GameTestHelper helper) {
-        helper.setBlock(PANE, CollectingTests.clear(true));
+        helper.setBlock(PANE, CollectingTests.clear());
         DawnglassBlockEntity pane = pane(helper);
         Rings.Offset wind = new Rings.Offset(-Rings.STEP, 0);
         pane.windFound(wind);
@@ -189,7 +187,7 @@ final class WindTests {
 
     /** What a pane goes through when its chunk unloads in the middle of a search and loads again. */
     private static void startsAgainAfterLoading(GameTestHelper helper) {
-        helper.setBlock(PANE, CollectingTests.clear(true));
+        helper.setBlock(PANE, CollectingTests.clear());
         DawnglassBlockEntity pane = pane(helper);
         CompoundTag saved = pane.saveWithFullMetadata(helper.getLevel().registryAccess());
         saved.putBoolean("seeking_wind", true);

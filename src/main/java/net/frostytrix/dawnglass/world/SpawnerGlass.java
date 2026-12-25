@@ -40,7 +40,7 @@ public final class SpawnerGlass {
     private SpawnerGlass() {
     }
 
-    /** Whether the spawner right in front of the pane changed. Only for marked panes: the caller checks. */
+    /** Whether the spawner right in front of the pane changed. */
     public static boolean press(ServerLevel level, BlockPos pane, Direction front, Climate climate) {
         BlockPos pos = pane.relative(front);
         BlockState state = ClimateEffects.stateAt(level, pos);

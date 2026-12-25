@@ -1,5 +1,7 @@
 package net.frostytrix.dawnglass.gametest;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 
 import net.frostytrix.dawnglass.ModContent;
@@ -13,13 +15,18 @@ import net.frostytrix.dawnglass.world.TideGlass;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** Salted panes and the players around them. A glass tank in the middle of the room holds two blocks of water. */
@@ -35,23 +42,52 @@ final class TideTests {
 
     static void addTo(TestIndex index) {
         // Alone, because a salted pane reaches into the rooms next door.
-        index.alone("tide_helps_a_player_under_water", helper -> diver(helper, GameType.SURVIVAL, player -> {
+        alone(index, "tide_helps_a_player_under_water", helper -> diver(helper, GameType.SURVIVAL, player -> {
             pulse(helper, helper.absolutePos(PANE));
             MobEffectInstance effect = player.getEffect(MobEffects.CONDUIT_POWER);
             helper.assertTrue(effect != null, "The player should have Conduit Power");
             helper.assertValueEqual(effect.getDuration(), 260, "length of the effect");
         }), 60);
-        index.alone("tide_leaves_spectators", helper -> diver(helper, GameType.SPECTATOR, player -> {
+        alone(index, "tide_leaves_spectators", helper -> diver(helper, GameType.SPECTATOR, player -> {
             pulse(helper, helper.absolutePos(PANE));
             assertHelped(helper, player, false);
         }), 60);
-        index.alone("tide_needs_eyes_under_water", TideTests::needsEyesUnderWater, 60);
-        index.alone("tide_leaves_a_player_on_land", TideTests::leavesAPlayerOnLand, 60);
-        index.alone("tide_leaves_animals", TideTests::leavesAnimals, 60);
+        alone(index, "tide_needs_eyes_under_water", TideTests::needsEyesUnderWater, 60);
+        alone(index, "tide_leaves_a_player_on_land", TideTests::leavesAPlayerOnLand, 60);
+        alone(index, "tide_leaves_animals", TideTests::leavesAnimals, 60);
         for (Direction.Axis axis : Direction.Axis.values()) {
-            index.alone("tide_reaches_16_blocks_along_" + axis.getName(), helper -> reachesSixteenBlocks(helper, axis), 60);
+            alone(index, "tide_reaches_16_blocks_along_" + axis.getName(), helper -> reachesSixteenBlocks(helper, axis), 60);
         }
-        index.alone("tide_placed_pane_renews_it", TideTests::placedPaneRenewsIt, 300);
+        alone(index, "tide_placed_pane_renews_it", TideTests::placedPaneRenewsIt, 300);
+    }
+
+    /** The test server never clears a room, and a salted pane left next door would help the player here too. */
+    private static void alone(TestIndex index, String name, Consumer<GameTestHelper> test, int maxTicks) {
+        index.alone(name, helper -> {
+            takeDownOthers(helper);
+            test.accept(helper);
+        }, maxTicks);
+    }
+
+    /** Every salted pane or casement that could reach the tank. A pane in a chunk that isn't loaded doesn't work anyway. */
+    private static void takeDownOthers(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos tank = helper.absolutePos(TANK);
+        AABB inReach = new AABB(tank).inflate(TideGlass.RANGE);
+        List<BlockPos> others = new ArrayList<>();
+        ChunkPos.rangeClosed(ChunkPos.containing(tank.offset(-TideGlass.RANGE, 0, -TideGlass.RANGE)),
+                ChunkPos.containing(tank.offset(TideGlass.RANGE, 0, TideGlass.RANGE))).forEach(pos -> {
+                    LevelChunk chunk = level.getChunkSource().getChunkNow(pos.x(), pos.z());
+                    if (chunk != null) {
+                        chunk.getBlockEntities().values().stream()
+                                .filter(entity -> entity instanceof DawnglassBlockEntity
+                                        && entity.getBlockState().getValue(DawnglassBlock.CLIMATE) == GlassClimate.SALTED)
+                                .map(BlockEntity::getBlockPos)
+                                .filter(pane -> inReach.contains(Vec3.atCenterOf(pane)))
+                                .forEach(others::add);
+                    }
+                });
+        others.forEach(pane -> level.removeBlock(pane, false));
     }
 
     private static void needsEyesUnderWater(GameTestHelper helper) {
@@ -103,8 +139,7 @@ final class TideTests {
         helper.setBlock(PANE.west(), Blocks.STONE);
         helper.setBlock(PANE, ModContent.DAWNGLASS.get().defaultBlockState()
                 .setValue(DawnglassBlock.FACING, Direction.WEST)
-                .setValue(DawnglassBlock.CLIMATE, GlassClimate.SALTED)
-                .setValue(DawnglassBlock.PLACED_SINCE_0_4, true));
+                .setValue(DawnglassBlock.CLIMATE, GlassClimate.SALTED));
         helper.startSequence()
                 .thenWaitUntil(() -> assertHelped(helper, player, true))
                 .thenExecute(() -> player.removeEffect(MobEffects.CONDUIT_POWER))

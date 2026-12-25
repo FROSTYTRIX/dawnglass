@@ -38,8 +38,7 @@ Any world with a frosted pane will do; creative is fine.
 
 ## New in 0.4: a tour in creative
 
-New world in creative, any seed. Search "dawnglass" in the inventory: eight panes and eight casements. A pane placed by hand counts
-as new; panes from a 0.3 world stay as they were until you break and place them again. "Pressed" means the block is right in front
+New world in creative, any seed. Search "dawnglass" in the inventory: eight panes and eight casements. "Pressed" means the block is right in front
 of the copper side.
 
 | Do | You should see |
@@ -56,11 +55,16 @@ of the copper side.
 | 10. Set fire to planks in front of a misted pane | The fire goes out within a second. Netherrack keeps burning |
 | 11. Press a frosted pane on a skeleton spawner, then a clear one | The mob in the cage becomes a stray, then a skeleton again |
 | 12. Craft a pane with a copper trapdoor, hang the casement in a wall and use it | It swings open and its climate stops. A lever does the same |
-| 13. Sneak and use an upright pane with both hands empty | It lies flat on the floor. Again, and it stands up |
+| 13. Sneak and use a pane with both hands empty, three times | It lies on the floor, then hangs in the middle of its block, then stands up facing you |
 | 14. Use shears on nine panes in a 3 by 3 square | One big window with one frame |
 | 15. Put vanilla glass panes beside an upright pane | They reach out and touch its frame |
-| 16. Craft with one filled pane alone | A clear pane |
+| 16. Craft with one casement alone | Its pane, climate included, and the trapdoor stays in the grid |
 | 17. In plains or a forest, leave a clear pane under open sky until morning | Pale mist drifts off it towards the nearest snowy, swampy or scorching place, until the next dawn |
+| 18. Put sand on top of a stone block in front of a stilled pane, then break the stone | The sand stays up. Break the pane: it still hangs, until something next to it changes |
+| 19. Put coral blocks in front of a stilled pane, on land | They keep their colour |
+| 20. Shut a few cows or a villager in front of a hushed pane | You don't hear them. A zombie, you do |
+| 21. Put dirt right against a misted pane | Mud |
+| 22. Aim a dispenser of empty buckets at a cauldron that a misted pane fills, and power it when the comparator lamp goes out | A water bucket appears in the dispenser |
 
 The four new climates are learned in the Nether, on an ocean, in the deep dark and in the End: hang a clear pane there and wait
 for a morning. The Nether and the End go by the Overworld's mornings, so sleeping counts, and the Nether and the deep dark need no sky.
@@ -87,8 +91,9 @@ for a morning. The Nether and the End go by the Overworld's mornings, so sleepin
   both saw the pool freeze, and both saw a clear pane learn a swamp at dawn.
 - **Cost, measured on an Apple M5:** a pulse takes about 0.01 ms for a finished pane and 0.24 ms with 40 panes around one
   cauldron. 200 panes would add about 0.03 ms to each 50 ms tick, or 0.5 ms if all were crowded like that.
-- **An old world:** a small world made with 0.3.0 was opened in 0.4. Six panes kept their climate and direction through a dawn,
-  did none of the new jobs, and old clear panes from a chest stacked with new ones.
+- **New in 0.5, by game tests only:** dispensers on a clock lose no bucket, sand and coral under stilled glass, mud, casements taken
+  apart, the turning order, and which blocks a hushed pane makes quiet.
+- **A dedicated server, without a client:** it starts, bakes stone, sets concrete, makes snow, learns at dawn and stops with no errors (0.4.2).
 - **A survival run by script, in the real client:** seven panes crafted at a table, placed in snow, a swamp, a desert, an ocean, the deep
   dark, the Nether and the End, one night slept in a bed, all seven filled and collected. Materials and travel came from commands.
 - **Cost of 0.4, same machine:** a world without stilled glass pays about 5 ns per random tick, and a base with 25 stilled panes
@@ -106,6 +111,9 @@ for a morning. The Nether and the End go by the Overworld's mornings, so sleepin
   growing up.
 - **How it feels:** whether a new player understands the signs on a clear pane; whether 5 seconds is too slow, whether snow indoors gets annoying, whether the tooltips are enough.
 - **Sound.** The chime and the sponge were never heard; the game ran muted.
-- **A dedicated server** with a remote client.
+- **0.5 in the client.** Nothing new has been seen or heard there. First: next to a hushed pane, a door should be silent, but lit TNT and
+  its blast should be heard.
+- **Taking apart a stack of casements,** with a click and with Shift-click. The trapdoors should all come back.
+- **Joining a dedicated server** with a client.
 - **Other mods:** modded biomes, dimensions and clocks, shaders, minimaps, recipe viewers.
 - **Months in one world.** The longest a pane has run is a few in-game minutes.

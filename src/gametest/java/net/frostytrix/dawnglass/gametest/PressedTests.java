@@ -9,6 +9,7 @@ import java.util.Set;
 
 import net.frostytrix.dawnglass.ModContent;
 import net.frostytrix.dawnglass.block.DawnglassBlock;
+import net.frostytrix.dawnglass.block.DawnglassBlockEntity;
 import net.frostytrix.dawnglass.block.GlassClimate;
 import net.frostytrix.dawnglass.core.Climate;
 import net.frostytrix.dawnglass.world.ClimateEffects;
@@ -32,14 +33,13 @@ import net.minecraft.world.level.SpawnData;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
+import net.minecraft.world.level.block.piston.PistonBaseBlock;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.AABB;
 
 /** Panes pressed on a block: it stands right in front of their copper side. */
 final class PressedTests {
     private static final BlockPos BLOCK = new BlockPos(5, 1, 5);
-    /** Longer than two pulses, so a pane hung in the world has had its turn. */
-    private static final int TWO_PULSES = 210;
     private static final int LONG_ENOUGH = 300;
 
     private static final Map<EntityType<?>, Map<Climate, EntityType<?>>> SPAWNERS = Map.of(
@@ -56,17 +56,19 @@ final class PressedTests {
         index.test("pressed_cold_and_dry_pack_ice", PressedTests::packsIce, 20);
         index.test("pressed_works_from_above", PressedTests::worksFromAbove, 20);
         index.test("pressed_needs_the_right_pair", PressedTests::needsTheRightPair, 20);
-        index.test("pressed_needs_both_panes_marked", PressedTests::needsBothMarked, 20);
         index.test("pressed_needs_both_panes_right_in_front", PressedTests::needsBothInFront, 20);
         index.test("pressed_leaves_other_blocks_alone", PressedTests::leavesOtherBlocksAlone, 20);
         index.test("pressed_panes_work_by_themselves", PressedTests::workByThemselves, LONG_ENOUGH);
-        index.test("pressed_unmarked_panes_do_nothing", PressedTests::unmarkedDoNothing, LONG_ENOUGH);
+        index.test("pressed_wet_soaks_dirt", PressedTests::soaksDirt, 20);
+        index.test("pressed_wet_needs_to_touch_dirt", PressedTests::soaksOnlyWhatItTouches, 20);
+        index.test("pressed_dirt_becomes_clay", PressedTests::dirtBecomesClay, 20);
+        index.test("pressed_mud_gives_a_signal", PressedTests::mudGivesSignal, LONG_ENOUGH);
+        index.test("pressed_piston_feeds_dirt", PressedTests::pistonFeedsDirt, 3 * LONG_ENOUGH);
         index.test("spawner_changes_with_each_climate", PressedTests::spawnerChanges, 20);
         index.test("spawner_leaves_others_alone", PressedTests::spawnerLeavesOthersAlone, 20);
         index.test("spawner_keeps_its_settings", PressedTests::spawnerKeepsSettings, 20);
         index.test("spawner_stays_changed_after_spawns_and_reload", PressedTests::spawnerStaysChanged, 200);
         index.test("spawner_changes_under_a_placed_pane", PressedTests::spawnerUnderPlacedPane, LONG_ENOUGH);
-        index.test("spawner_ignores_an_unmarked_pane", PressedTests::spawnerIgnoresUnmarked, LONG_ENOUGH);
     }
 
     // Two panes
@@ -100,8 +102,8 @@ final class PressedTests {
 
     private static void worksFromAbove(GameTestHelper helper) {
         helper.setBlock(BLOCK, Blocks.COBBLESTONE);
-        pane(helper, BLOCK.south(), Direction.NORTH, GlassClimate.WET, true);
-        pane(helper, BLOCK.above(), Direction.DOWN, GlassClimate.DRY, true);
+        pane(helper, BLOCK.south(), Direction.NORTH, GlassClimate.WET);
+        pane(helper, BLOCK.above(), Direction.DOWN, GlassClimate.DRY);
         changes(helper, Climate.WET);
         helper.assertTrue(ClimateEffects.pulse(helper.getLevel(), helper.absolutePos(BLOCK.above()), Direction.DOWN, Climate.DRY),
                 "the pane above should have changed the gravel");
@@ -120,29 +122,14 @@ final class PressedTests {
         helper.succeed();
     }
 
-    private static void needsBothMarked(GameTestHelper helper) {
-        for (boolean first : List.of(true, false)) {
-            helper.setBlock(BLOCK, Blocks.COBBLESTONE);
-            pane(helper, BLOCK.south(), Direction.NORTH, GlassClimate.WET, first);
-            pane(helper, BLOCK.north(), Direction.SOUTH, GlassClimate.DRY, !first);
-            changesNothing(helper, Climate.WET);
-            helper.assertBlockPresent(Blocks.COBBLESTONE, BLOCK);
-        }
-        pane(helper, BLOCK.south(), Direction.NORTH, GlassClimate.WET, false);
-        pane(helper, BLOCK.north(), Direction.SOUTH, GlassClimate.DRY, false);
-        changesNothing(helper, Climate.WET);
-        helper.assertBlockPresent(Blocks.COBBLESTONE, BLOCK);
-        helper.succeed();
-    }
-
     private static void needsBothInFront(GameTestHelper helper) {
         helper.setBlock(BLOCK, Blocks.COBBLESTONE);
-        pane(helper, BLOCK.south(), Direction.NORTH, GlassClimate.WET, true);
+        pane(helper, BLOCK.south(), Direction.NORTH, GlassClimate.WET);
         // Reached by the dry climate, but with a gap.
-        pane(helper, BLOCK.north(2), Direction.SOUTH, GlassClimate.DRY, true);
+        pane(helper, BLOCK.north(2), Direction.SOUTH, GlassClimate.DRY);
         changesNothing(helper, Climate.WET);
         // Beside it, looking away.
-        pane(helper, BLOCK.north(), Direction.NORTH, GlassClimate.DRY, true);
+        pane(helper, BLOCK.north(), Direction.NORTH, GlassClimate.DRY);
         changesNothing(helper, Climate.WET);
         helper.assertBlockPresent(Blocks.COBBLESTONE, BLOCK);
         helper.succeed();
@@ -164,14 +151,93 @@ final class PressedTests {
         helper.succeedWhen(() -> helper.assertBlockPresent(Blocks.SAND, BLOCK));
     }
 
-    private static void unmarkedDoNothing(GameTestHelper helper) {
-        helper.setBlock(BLOCK, Blocks.COBBLESTONE);
-        pane(helper, BLOCK.south(), Direction.NORTH, GlassClimate.WET, false);
-        pane(helper, BLOCK.north(), Direction.SOUTH, GlassClimate.DRY, false);
-        helper.runAfterDelay(TWO_PULSES, () -> {
-            helper.assertBlockPresent(Blocks.COBBLESTONE, BLOCK);
-            helper.succeed();
-        });
+    // One wet pane
+
+    private static void soaksDirt(GameTestHelper helper) {
+        for (Block block : List.of(Blocks.DIRT, Blocks.COARSE_DIRT, Blocks.ROOTED_DIRT)) {
+            helper.setBlock(BLOCK, block);
+            pane(helper, BLOCK.south(), Direction.NORTH, GlassClimate.WET);
+            changes(helper, Climate.WET);
+            helper.assertBlockPresent(Blocks.MUD, BLOCK);
+            changesNothing(helper, Climate.WET);
+            helper.assertBlockPresent(Blocks.MUD, BLOCK);
+        }
+        for (Block block : List.of(Blocks.GRASS_BLOCK, Blocks.PODZOL, Blocks.MYCELIUM, Blocks.CLAY)) {
+            assertUnchanged(helper, block, GlassClimate.WET, GlassClimate.WET);
+        }
+        assertUnchanged(helper, Blocks.DIRT, GlassClimate.COLD, GlassClimate.CLEAR);
+        assertUnchanged(helper, Blocks.DIRT, GlassClimate.DRY, GlassClimate.CLEAR);
+        helper.succeed();
+    }
+
+    private static void soaksOnlyWhatItTouches(GameTestHelper helper) {
+        List<BlockPos> notTouched = List.of(BLOCK, BLOCK.north(), BLOCK.north().east(), BLOCK.north().west());
+        notTouched.forEach(pos -> helper.setBlock(pos, Blocks.DIRT));
+        pane(helper, BLOCK.south(2), Direction.NORTH, GlassClimate.WET);
+        helper.assertFalse(ClimateEffects.pulse(helper.getLevel(), helper.absolutePos(BLOCK.south(2)), Direction.NORTH, Climate.WET),
+                "a pane one block away should soak nothing");
+        // Beside it, looking away.
+        pane(helper, BLOCK.south(), Direction.SOUTH, GlassClimate.WET);
+        helper.assertFalse(ClimateEffects.pulse(helper.getLevel(), helper.absolutePos(BLOCK.south()), Direction.SOUTH, Climate.WET),
+                "a pane looking away should soak nothing");
+        notTouched.forEach(pos -> helper.assertBlockPresent(Blocks.DIRT, pos));
+        helper.succeed();
+    }
+
+    private static void dirtBecomesClay(GameTestHelper helper) {
+        helper.setBlock(BLOCK, Blocks.DIRT);
+        pressBoth(helper, GlassClimate.WET, GlassClimate.DRY);
+        BlockPos dry = helper.absolutePos(BLOCK.north());
+        helper.assertFalse(ClimateEffects.pulse(helper.getLevel(), dry, Direction.SOUTH, Climate.DRY), "dirt is dry already");
+        changes(helper, Climate.WET);
+        helper.assertBlockPresent(Blocks.MUD, BLOCK);
+        helper.assertTrue(ClimateEffects.pulse(helper.getLevel(), dry, Direction.SOUTH, Climate.DRY), "the mud should have dried");
+        helper.assertBlockPresent(Blocks.CLAY, BLOCK);
+        changesNothing(helper, Climate.WET);
+        helper.succeed();
+    }
+
+    private static void mudGivesSignal(GameTestHelper helper) {
+        helper.setBlock(BLOCK, Blocks.DIRT);
+        pane(helper, BLOCK.south(), Direction.NORTH, GlassClimate.WET);
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    helper.assertBlockPresent(Blocks.MUD, BLOCK);
+                    helper.assertTrue(isWorking(helper), "the pane should give a signal");
+                })
+                .thenWaitUntil(() -> helper.assertFalse(isWorking(helper), "nothing is left to soak"))
+                .thenSucceed();
+    }
+
+    private static boolean isWorking(GameTestHelper helper) {
+        return helper.getBlockEntity(BLOCK.south(), DawnglassBlockEntity.class).isWorking();
+    }
+
+    /** Each block of dirt pushed between the two panes comes out as clay. */
+    private static void pistonFeedsDirt(GameTestHelper helper) {
+        BlockPos feed = BLOCK.west();
+        BlockPos piston = feed.west();
+        BlockPos power = piston.west();
+        helper.setBlock(piston, Blocks.PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING, Direction.EAST));
+        pressBoth(helper, GlassClimate.WET, GlassClimate.DRY);
+        helper.setBlock(feed, Blocks.DIRT);
+        helper.startSequence()
+                .thenExecute(() -> helper.setBlock(power, Blocks.REDSTONE_BLOCK))
+                .thenWaitUntil(() -> helper.assertBlockPresent(Blocks.CLAY, BLOCK))
+                .thenExecute(() -> helper.setBlock(power, Blocks.AIR))
+                .thenWaitUntil(() -> {
+                    helper.assertBlockProperty(piston, PistonBaseBlock.EXTENDED, false);
+                    helper.assertBlockPresent(Blocks.AIR, feed);
+                })
+                .thenExecute(() -> {
+                    helper.setBlock(feed, Blocks.DIRT);
+                    helper.setBlock(power, Blocks.REDSTONE_BLOCK);
+                })
+                .thenWaitUntil(() -> {
+                    helper.assertBlockPresent(Blocks.CLAY, BLOCK.east());
+                    helper.assertBlockPresent(Blocks.CLAY, BLOCK);
+                })
+                .thenSucceed();
     }
 
     // Spawners
@@ -296,35 +362,25 @@ final class PressedTests {
 
     private static void spawnerUnderPlacedPane(GameTestHelper helper) {
         spawnerOf(helper, List.of(plainData(EntityTypes.ZOMBIE)));
-        pane(helper, BLOCK.south(), Direction.NORTH, GlassClimate.DRY, true);
+        pane(helper, BLOCK.south(), Direction.NORTH, GlassClimate.DRY);
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertValueEqual(mobs(spawner(helper)), Set.of(id(EntityTypes.HUSK)), "after a dry pane"))
-                .thenExecute(() -> pane(helper, BLOCK.south(), Direction.NORTH, GlassClimate.CLEAR, true))
+                .thenExecute(() -> pane(helper, BLOCK.south(), Direction.NORTH, GlassClimate.CLEAR))
                 .thenWaitUntil(() -> helper.assertValueEqual(mobs(spawner(helper)), Set.of(id(EntityTypes.ZOMBIE)), "after a clear pane"))
                 .thenSucceed();
-    }
-
-    private static void spawnerIgnoresUnmarked(GameTestHelper helper) {
-        spawnerOf(helper, List.of(plainData(EntityTypes.SKELETON)));
-        pane(helper, BLOCK.south(), Direction.NORTH, GlassClimate.COLD, false);
-        helper.runAfterDelay(TWO_PULSES, () -> {
-            helper.assertValueEqual(mobs(spawner(helper)), Set.of(id(EntityTypes.SKELETON)), "mobs in the spawner");
-            helper.succeed();
-        });
     }
 
     // Helpers
 
     private static void pressBoth(GameTestHelper helper, GlassClimate south, GlassClimate north) {
-        pane(helper, BLOCK.south(), Direction.NORTH, south, true);
-        pane(helper, BLOCK.north(), Direction.SOUTH, north, true);
+        pane(helper, BLOCK.south(), Direction.NORTH, south);
+        pane(helper, BLOCK.north(), Direction.SOUTH, north);
     }
 
-    private static void pane(GameTestHelper helper, BlockPos pos, Direction facing, GlassClimate climate, boolean marked) {
+    private static void pane(GameTestHelper helper, BlockPos pos, Direction facing, GlassClimate climate) {
         helper.setBlock(pos, ModContent.DAWNGLASS.get().defaultBlockState()
                 .setValue(DawnglassBlock.FACING, facing)
-                .setValue(DawnglassBlock.CLIMATE, climate)
-                .setValue(DawnglassBlock.PLACED_SINCE_0_4, marked));
+                .setValue(DawnglassBlock.CLIMATE, climate));
     }
 
     /** The southern pane's pulse. */

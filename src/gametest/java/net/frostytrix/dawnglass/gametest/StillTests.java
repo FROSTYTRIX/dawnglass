@@ -1,5 +1,7 @@
 package net.frostytrix.dawnglass.gametest;
 
+import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.stream.Stream;
 
 import net.frostytrix.dawnglass.ModContent;
@@ -10,15 +12,20 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.gamerules.GameRules;
 
 /**
  * Still glass. The game's own chunk tick is called with a huge tick speed, so the mixin is tested and nothing waits on
- * luck. That ticks everything in the chunk, other rooms included, which is why these tests run alone.
+ * luck. That ticks everything in the chunk, other rooms included, which is why these tests run alone. Those about sand and
+ * coral wait for scheduled ticks instead, and run beside others.
  *
  * <p>Each test ends with the held block changing once nothing holds it: otherwise it would prove nothing.
  */
@@ -41,6 +48,12 @@ final class StillTests {
     private static final BlockPos LAST_REACHED = PANE.north(5);
     private static final BlockPos TOO_FAR = PANE.north(6);
 
+    /** Where a row of five fits in the reach, just under its ceiling with nothing below. */
+    private static final BlockPos HIGH_ROW = new BlockPos(3, 3, 5);
+    /** The same, on the floor. */
+    private static final BlockPos LOW_ROW = new BlockPos(3, 1, 5);
+    private static final int CORAL_DIES_WITHIN = 120;
+
     private static final BlockState ICE = Blocks.ICE.defaultBlockState();
     private static final BlockState COPPER = Blocks.COPPER_BLOCK.weathering().unaffected().defaultBlockState();
 
@@ -56,6 +69,12 @@ final class StillTests {
         index.alone("still_ends_with_its_reach", StillTests::endsWithItsReach, 100);
         index.alone("still_only_when_stilled", StillTests::onlyWhenStilled, 100);
         index.alone("still_leaves_lava_alone", StillTests::leavesLavaAlone, 100);
+        index.test("still_holds_up_what_falls", StillTests::holdsUpWhatFalls, 200);
+        index.test("still_ceiling_comes_down_whole", StillTests::ceilingComesDownWhole, 400);
+        index.test("still_block_touching_the_pane_falls_with_it", StillTests::touchingBlockFalls, 200);
+        index.test("still_keeps_dry_coral_alive", StillTests::keepsDryCoralAlive, 600);
+        index.test("still_open_casement_drops_sand", StillTests::openCasementDropsSand, 200);
+        index.test("still_leaves_other_scheduled_ticks", StillTests::leavesOtherScheduledTicks, 100);
         index.alone("still_after_chunk_unload", StillTests::afterChunkUnload, 20_000);
     }
 
@@ -169,6 +188,137 @@ final class StillTests {
         return BlockPos.betweenClosedStream(pos.offset(-2, 0, -2), pos.offset(2, 3, 2));
     }
 
+    /** They stay up through updates, and hang on when the pane goes. The next update brings them down. */
+    private static void holdsUpWhatFalls(GameTestHelper helper) {
+        List<Block> falling = List.of(Blocks.SAND, Blocks.GRAVEL, Blocks.CONCRETE_POWDER.pick(DyeColor.WHITE), Blocks.ANVIL,
+                Blocks.DRAGON_EGG);
+        helper.setBlock(PANE, pane(GlassClimate.STILLED, Direction.NORTH));
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> forEachInARow(falling, HIGH_ROW, helper::setBlock))
+                .thenExecuteAfter(SETTLE, () -> forEachInARow(falling, HIGH_ROW, (pos, block) -> {
+                    helper.assertBlockPresent(block, pos);
+                    update(helper, pos);
+                }))
+                .thenExecuteAfter(SETTLE, () -> {
+                    forEachInARow(falling, HIGH_ROW, (pos, block) -> helper.assertBlockPresent(block, pos));
+                    helper.setBlock(PANE, Blocks.AIR);
+                })
+                .thenExecuteAfter(SETTLE, () -> forEachInARow(falling, HIGH_ROW, (pos, block) -> {
+                    helper.assertBlockPresent(block, pos);
+                    update(helper, pos);
+                }))
+                .thenWaitUntil(() -> forEachInARow(falling, HIGH_ROW, (pos, block) -> helper.assertBlockPresent(Blocks.AIR, pos)))
+                .thenSucceed();
+    }
+
+    /** The ceiling doesn't touch the pane, so it waits for one update. That one brings all of it down, and no sand is lost. */
+    private static void ceilingComesDownWhole(GameTestHelper helper) {
+        List<BlockPos> ceiling = BlockPos.betweenClosedStream(3, 3, 3, 7, 3, 7).map(BlockPos::immutable).toList();
+        helper.setBlock(PANE, pane(GlassClimate.STILLED, Direction.NORTH));
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> ceiling.forEach(pos -> helper.setBlock(pos, Blocks.SAND)))
+                .thenExecuteAfter(SETTLE, () -> {
+                    ceiling.forEach(pos -> helper.assertBlockPresent(Blocks.SAND, pos));
+                    helper.setBlock(PANE, Blocks.AIR);
+                })
+                .thenExecuteAfter(SETTLE, () -> {
+                    ceiling.forEach(pos -> helper.assertBlockPresent(Blocks.SAND, pos));
+                    update(helper, ceiling.getFirst());
+                })
+                .thenWaitUntil(() -> ceiling.forEach(pos -> {
+                    helper.assertBlockPresent(Blocks.AIR, pos);
+                    helper.assertBlockPresent(Blocks.SAND, pos.below(2));
+                }))
+                .thenExecute(() -> helper.assertItemEntityNotPresent(Items.SAND))
+                .thenSucceed();
+    }
+
+    /** Taking the pane away is the update for the block right in front of it. */
+    private static void touchingBlockFalls(GameTestHelper helper) {
+        BlockPos high = PANE.above(3);
+        helper.setBlock(high, pane(GlassClimate.STILLED, Direction.NORTH));
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> helper.setBlock(high.north(), Blocks.SAND))
+                .thenExecuteAfter(SETTLE, () -> {
+                    helper.assertBlockPresent(Blocks.SAND, high.north());
+                    helper.setBlock(high, Blocks.AIR);
+                })
+                .thenWaitUntil(() -> {
+                    helper.assertBlockPresent(Blocks.AIR, high.north());
+                    helper.assertBlockPresent(Blocks.SAND, NEAREST);
+                })
+                .thenSucceed();
+    }
+
+    /** Dry coral dies within 100 ticks of an update. Placed by a test it doesn't start, so each is updated first. */
+    private static void keepsDryCoralAlive(GameTestHelper helper) {
+        BlockState plant = Blocks.TUBE_CORAL.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, false);
+        BlockState fan = Blocks.TUBE_CORAL_FAN.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, false);
+        BlockState wallFan = Blocks.TUBE_CORAL_WALL_FAN.defaultBlockState()
+                .setValue(BlockStateProperties.WATERLOGGED, false)
+                .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH);
+        List<BlockState> alive = List.of(Blocks.TUBE_CORAL_BLOCK.defaultBlockState(), plant, fan, wallFan);
+        List<Block> dead = List.of(Blocks.DEAD_TUBE_CORAL_BLOCK, Blocks.DEAD_TUBE_CORAL, Blocks.DEAD_TUBE_CORAL_FAN,
+                Blocks.DEAD_TUBE_CORAL_WALL_FAN);
+        helper.setBlock(PANE, pane(GlassClimate.STILLED, Direction.NORTH));
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    // What the wall fan hangs on.
+                    helper.setBlock(LOW_ROW.east(3).south(), Blocks.STONE);
+                    forEachInARow(alive, LOW_ROW, (pos, state) -> {
+                        helper.setBlock(pos, state);
+                        update(helper, pos);
+                    });
+                })
+                .thenExecuteAfter(CORAL_DIES_WITHIN, () -> {
+                    forEachInARow(alive, LOW_ROW, (pos, state) -> helper.assertValueEqual(helper.getBlockState(pos), state, "held coral"));
+                    helper.setBlock(PANE, Blocks.AIR);
+                })
+                .thenExecuteAfter(CORAL_DIES_WITHIN, () -> forEachInARow(alive, LOW_ROW, (pos, state) -> {
+                    helper.assertValueEqual(helper.getBlockState(pos), state, "coral nothing has updated");
+                    update(helper, pos);
+                }))
+                .thenWaitUntil(() -> forEachInARow(dead, LOW_ROW, (pos, block) -> helper.assertBlockPresent(block, pos)))
+                .thenSucceed();
+    }
+
+    private static void openCasementDropsSand(GameTestHelper helper) {
+        BlockState closed = ModContent.CASEMENT.get().defaultBlockState()
+                .setValue(DawnglassBlock.FACING, Direction.NORTH)
+                .setValue(DawnglassBlock.CLIMATE, GlassClimate.STILLED);
+        helper.setBlock(PANE, closed);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> helper.setBlock(HIGH_ROW, Blocks.SAND))
+                .thenExecuteAfter(SETTLE, () -> {
+                    helper.assertBlockPresent(Blocks.SAND, HIGH_ROW);
+                    helper.setBlock(PANE, closed.setValue(BlockStateProperties.OPEN, true));
+                    update(helper, HIGH_ROW);
+                })
+                .thenWaitUntil(() -> helper.assertBlockPresent(Blocks.AIR, HIGH_ROW))
+                .thenSucceed();
+    }
+
+    /** Scaffolding still collapses in mid-air, and a lamp without power still goes out. */
+    private static void leavesOtherScheduledTicks(GameTestHelper helper) {
+        BlockPos lamp = LOW_ROW.east(4);
+        helper.setBlock(PANE, pane(GlassClimate.STILLED, Direction.NORTH));
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    helper.setBlock(HIGH_ROW, Blocks.SCAFFOLDING);
+                    helper.setBlock(lamp, Blocks.REDSTONE_LAMP.defaultBlockState().setValue(BlockStateProperties.LIT, true));
+                    update(helper, lamp);
+                    for (BlockPos pos : List.of(HIGH_ROW, lamp)) {
+                        helper.assertTrue(StillGlass.holds(helper.getLevel(), helper.absolutePos(pos)),
+                                pos + " is out of reach, so this proves nothing");
+                    }
+                })
+                .thenWaitUntil(() -> {
+                    helper.assertBlockPresent(Blocks.AIR, HIGH_ROW);
+                    helper.assertBlockProperty(lamp, BlockStateProperties.LIT, false);
+                })
+                .thenSucceed();
+    }
+
     /** Asks about a block whose pane is in a chunk that goes away and comes back. Asking must not load it. */
     private static void afterChunkUnload(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
@@ -199,6 +349,19 @@ final class StillTests {
     }
 
     // Helpers
+
+    /** One after the other towards the east. */
+    private static <T> void forEachInARow(List<T> things, BlockPos first, BiConsumer<BlockPos, T> action) {
+        for (int i = 0; i < things.size(); i++) {
+            action.accept(first.east(i), things.get(i));
+        }
+    }
+
+    /** Changes the block above, which tells this one to look around. */
+    private static void update(GameTestHelper helper, BlockPos pos) {
+        boolean covered = helper.getBlockState(pos.above()).is(Blocks.STONE);
+        helper.setBlock(pos.above(), covered ? Blocks.AIR : Blocks.STONE);
+    }
 
     /** On dirt, for the sapling, with a lamp beside it that melts ice and lets plants grow. */
     private static void placeByLamp(GameTestHelper helper, BlockPos pos, BlockState state) {

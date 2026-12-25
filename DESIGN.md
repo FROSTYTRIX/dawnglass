@@ -136,11 +136,7 @@ DawnglassBlockEntity.climateAtDawn(Level, BlockPos)   // GlassClimate; CLEAR whe
 Chosen by the council (`council/0.4/VERDICT.md`). Panes hung before 0.4 do exactly what they did, with one exception: old misted
 panes also put out fire.
 
-**The mark.** `placed_since_0_4` is a true/false property of the pane, false by default, true when a player places it in 0.4. It
-is never on the item. A pane that learns keeps its value. Only marked panes learn new climates, show the morning wind, work
-pressed on a block, or change spawners.
-
-**Four new climates.** Learned once, at a dawn, by a marked clear pane, and only where the 0.3 climates give nothing:
+**Four new climates.** Learned once, at a dawn, by a clear pane, and only where the 0.3 climates give nothing:
 
 | Climate (id) | Where, checked in this order | Sky |
 |---|---|---|
@@ -162,14 +158,14 @@ New panes in the Nether, which has no clock, and in the End, whose clock no slee
 
 "Within 16 blocks" means at most 16 on each axis.
 
-**Pressed.** A pane is pressed on a block that is right in front of its copper side. Both panes must be marked. Either does the step.
+**Pressed.** A pane is pressed on a block that is right in front of its copper side. Either does the step.
 
 | Pressed on the same block | Becomes |
 |---|---|
 | wet and dry | cobblestone to gravel, gravel to sand |
 | cold and dry | ice to packed ice |
 
-| One marked pane pressed on a spawner of | cold | wet | dry | clear |
+| A pane pressed on a spawner of | cold | wet | dry | clear |
 |---|---|---|---|---|
 | skeleton, stray, bogged, parched | stray | bogged | parched | skeleton |
 | zombie, husk, drowned | nothing | drowned | husk | zombie |
@@ -179,7 +175,7 @@ The change lasts through spawns and reloads. Trial spawners and other mobs are u
 **Firebreak.** Every 20 ticks a wet pane puts out fire in its reach, or touching a block it reaches, if rain could put it out and
 fire spread is on there; and burning players in its reach. Free, so never a signal. Netherrack fire, soul fire, campfires and mobs burn on.
 
-**Morning wind.** A marked clear pane under open sky whose first dawn gives nothing looks for the nearest place with a 0.3
+**Morning wind.** A clear pane under open sky whose first dawn gives nothing looks for the nearest place with a 0.3
 climate within 2048 blocks: rings 64 blocks apart, first match wins, once per placed pane, at most 64 points a tick for the whole
 server. Until the next dawn, pale mist drifts off the glass that way. Saved with the pane. The search asks
 the world generator from the top of the world, judges snow at sea level, skips places outside the world border, and never loads a
@@ -194,7 +190,7 @@ over it like a closed trapdoor, even over a hole. Nothing spawns on it, as on va
 against the wall it was placed on, or else against the side you look towards, like a trapdoor; `hinge` saves that side, and an
 upright one always saves `north`. Opens by
 hand or redstone.
-Closed, it is a pane in every way, learning included, and always counts as marked. Open: no pulse, no part in any climate, no
+Closed, it is a pane in every way, learning included. Open: no pulse, no part in any climate, no
 learning, comparator 0, and you can pass. It keeps rain out either way.
 
 **Open frames.** Shears trim a pane's frame and picture; again puts them back. Two trimmed panes side by side, same facing and
@@ -204,21 +200,20 @@ state gains one property, `trimmed`. It drops an ordinary pane.
 **Fits the wall.** Vanilla glass panes and bars in line with an upright pane reach out and touch its frame. A vanilla pane already
 there does so at its next update.
 
-**Rinse.** One filled pane alone in the crafting grid gives a clear one.
+**Rinse.** Removed in 0.5.
 
 **Tooltips.** One plain line saying what the pane does, plus "Hold Shift for more". Shift shows the rest, a fact a line. How to place and trim is
 only on the clear pane, which everyone holds first. All texts are in `en_us.json`.
 
 **Limits.** Hushed glass doesn't stop phantoms, which vanilla spawns another way, high above players under open sky · a frozen
 ocean gives cold where it snows at that exact spot and salted elsewhere · stilled glass lets lava's random ticks through on purpose ·
-mirroring a structure doesn't mirror the side an upright casement opens to. · clicking a recipe in
-the book picks panes by item, not by climate: rinse may place a clear one and give nothing, and a casement takes the first pane it
-finds, so look at the result or place the pane by hand · a casement can't be turned back into a pane · a resource pack that
+mirroring a structure doesn't mirror the side an upright casement opens to. · clicking the
+casement recipe in the book takes the first pane it finds, whatever its climate, so look at the result. · a resource pack that
 repaints only the ordinary pane doesn't change trimmed ones, which have their own textures.
 
 ### Waves
 
-1. New climates and their jobs, the mark, pressed, firebreak, spawners, fits the wall, rinse, tooltips.
+1. New climates and their jobs, pressed, firebreak, spawners, fits the wall, tooltips.
 2. Floor glass, casement, open frames, morning wind.
 3. Everyone breaks someone else's work.
 
@@ -242,8 +237,8 @@ enum Side { ..., UP }                                      // dy = 1; Reach mirr
 // block (explorer)
 DawnglassBlock.PLACED_SINCE_0_4                            // BooleanProperty "placed_since_0_4"
 DawnglassBlock.isAtWork(BlockState)                        // a pane holding a climate, and not an open casement
-DawnglassBlockEntity.climateAtDawn(Level, BlockPos)        // same signature; reads the mark from the block
-// each pulse, on the server: marked panes, clear ones included, ask SpawnerGlass first; filled ones then ClimateEffects.pulse
+DawnglassBlockEntity.climateAtDawn(Level, BlockPos)        // same signature
+// each pulse, on the server: panes, clear ones included, ask SpawnerGlass first; filled ones then ClimateEffects.pulse
 SpawnerGlass.press(ServerLevel, BlockPos pane, Direction front, Climate)          // boolean, changed the spawner (gremlin)
 ClimateEffects.putOutFire(ServerLevel, BlockPos pane, Direction front)            // void; every 20 ticks, wet panes (gremlin)
 StillGlass.hold(ServerLevel, BlockPos) / release(ServerLevel, BlockPos)           // on load or learning / on removal or unload (engineer)
@@ -333,3 +328,63 @@ final class ModContent { DeferredBlock<DawnglassBlock> DAWNGLASS; DeferredItem<D
 
 The climate travels on the item as vanilla's `minecraft:block_state` component. A clear pane must drop **without** that
 component, or used and new clear panes won't stack.
+
+## New in 0.5
+
+Where this section differs from an older one, this one wins. 0.5 makes the mod simpler before it adds anything.
+
+**One rule for every pane.** The mark (`placed_since_0_4`) is gone, from the code, the block states, the contracts and the tests. No version
+was ever released, so there are no old panes to protect. Every pane has every job.
+
+**No more rinse.** The recipe is gone. A new pane costs two copper ingots and a glass pane, and rinse could wipe a pane from the End.
+
+**A casement comes apart.** Crafted alone, it gives back the pane, climate included, and the copper trapdoor.
+
+**One gesture.** Sneak and use a pane with both hands empty to turn it: upright, floor, ceiling, upright again, facing you. Laying
+it down lifts whoever stands there onto the glass, and is skipped if they wouldn't fit. The ceiling position is skipped if anyone is in
+the way. Standing it up always works and moves nobody. So a click always goes to the next position that works. Placing with sneak and a look up
+still hangs it flat at once. Casements don't turn.
+
+**Still glass holds sand.** Blocks that fall when nothing is under them (vanilla's `FallingBlock`, so sand, gravel, concrete powder, and
+anvils) stay up while a still pane reaches them. When the pane goes, only the block right in front of it falls. The rest hangs until
+something updates it, and then each that falls updates the next, so a whole ceiling can come down. Suspicious sand and gravel still fall: they aren't a `FallingBlock`. Blocks already falling pass through. In the same way, coral out of water (blocks, plants and fans) stays alive in its reach, and dies at
+its next update once the pane is gone. Every other scheduled tick still runs. An open casement holds nothing.
+
+**Hushed glass is quiet.** On the client, sounds of blocks, animals and villagers (sources `BLOCKS` and `NEUTRAL`) that start in the usual
+reach of a hushed pane make no sound. Monsters, players, music, records, weather and the interface stay audible, and so do sounds
+already playing. Looping sounds that follow something, like a bee or a minecart, stay audible too: they start once, and a loop stopped here
+would stay silent everywhere. It never hides danger: explosions, lit TNT, the sculk
+shrieker, the raid horn, a growling wolf, a warning polar bear, a goat about to ram and a trial spawner's ominous item are heard as
+always, although vanilla files them under blocks or animals. Sculk, comparators and mobs notice nothing: only the player's ears change.
+
+**Mud.** A wet pane pressed on a block in the tag `minecraft:convertible_to_mud` (dirt, coarse dirt, rooted dirt) turns it into mud, one step a
+pulse, with a signal. A dry pane reaching the same block then makes clay, as it always did.
+
+**Buckets.** A dispenser holding an empty bucket and facing a full water or powder snow cauldron takes the contents, if a closed wet or
+cold pane reaches that cauldron. The filled bucket goes back as vanilla does for water, the cauldron is left empty. If such a cauldron isn't full
+yet, the dispenser only clicks and keeps its bucket: vanilla would throw it out. On a clock, the dispenser also throws out
+filled buckets, as vanilla does when they have nowhere to go: put a hopper under them. Any other case is
+passed on untouched to the behaviour that was there before.
+
+**Tooltips.** The clear pane says where to go without Shift. Panes with a signal say "A comparator detects when it works". The paired jobs
+say which side has to touch.
+
+**Out, and why.** Items in hoppers or chests: the work would be hidden. Blue ice: it would skip vanilla's price. Brewing stands: blaze powder
+would be pointless. Coral on salted glass: stilled glass does it with the hook it already needs. No ninth climate, no more pairs.
+
+### Contracts and owners in 0.5
+
+| Who | What |
+|---|---|
+| lead | `ModContent`, `Dawnglass`, `TestIndex`, `en_us.json`, mixins, access transformer, documents |
+| explorer | `DawnglassBlock` (mark out, `turn`), `DawnglassBlockEntity`, `DawnglassItem`, new `client/HushedSound`; `Collecting`, `Skylight`, `Hush`, `WindTests` |
+| engineer | `StillGlass`, `ServerLevelMixin`, new `world/CauldronBuckets`; `Still`, `Signal`, `Wall`, new `BucketTests` |
+| gremlin | `ClimateEffects` (mud), `SpawnerGlass`; `Effect`, `Pressed`, `Frog` and the other `Break*` tests |
+| skeptic | `KilnGlass`, `TideGlass`; `Kiln`, `Tide`, `BreakItTests` |
+| purist | recipes, loot, tags, advancements, `CasementBlock`; `Item`, `CasementTests` |
+
+```java
+DawnglassBlock.isMarked, PLACED_SINCE_0_4   // gone; delete every use
+CauldronBuckets.register()                  // called by the lead once, in common setup, on the main thread
+HushedSound                                 // subscribes by itself, client only
+```

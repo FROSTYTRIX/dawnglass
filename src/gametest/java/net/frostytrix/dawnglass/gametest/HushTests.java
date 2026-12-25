@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 import net.frostytrix.dawnglass.ModContent;
+import net.frostytrix.dawnglass.block.CasementBlock;
 import net.frostytrix.dawnglass.block.DawnglassBlock;
 import net.frostytrix.dawnglass.block.DawnglassBlockEntity;
 import net.frostytrix.dawnglass.block.GlassClimate;
@@ -46,6 +47,7 @@ final class HushTests {
         index.alone("hushed_pane_stops_monsters_in_range", withoutOthers(HushTests::stopsMonstersInRange), 20);
         index.alone("hushed_pane_works_through_walls", withoutOthers(HushTests::worksThroughWalls), 20);
         index.alone("hushed_pane_leaves_other_spawns_alone", withoutOthers(HushTests::leavesOtherSpawnsAlone), 20);
+        index.test("hushed_pane_quiets_what_it_reaches", HushTests::quietsWhatItReaches, 20);
         index.alone("only_a_hushed_pane_hushes", withoutOthers(HushTests::onlyAHushedPaneHushes), 20);
     }
 
@@ -122,6 +124,34 @@ final class HushTests {
         helper.setBlock(PANE, Blocks.AIR);
         assertZombie(helper, PANE.north(), Result.DEFAULT);
         finish(helper);
+    }
+
+    /** The client asks for these blocks before it plays a sound. The sounds themselves can't be checked on a server. */
+    private static void quietsWhatItReaches(GameTestHelper helper) {
+        BlockPos wall = PANE.north(3);
+        for (BlockPos pos : BlockPos.betweenClosed(wall.offset(-2, -2, 0), wall.offset(2, 2, 0))) {
+            helper.setBlock(pos.immutable(), Blocks.STONE);
+        }
+        helper.setBlock(PANE, pane(GlassClimate.HUSHED));
+        assertQuiet(helper, PANE.north(), true);
+        assertQuiet(helper, PANE.north().east(2), true);
+        assertQuiet(helper, wall, true);
+        assertQuiet(helper, wall.north(), false);
+        assertQuiet(helper, PANE.south(), false);
+
+        helper.setBlock(PANE, pane(GlassClimate.STILLED));
+        assertQuiet(helper, PANE.north(), false);
+        BlockState casement = ModContent.CASEMENT.get().defaultBlockState().setValue(DawnglassBlock.CLIMATE, GlassClimate.HUSHED);
+        helper.setBlock(PANE, casement);
+        assertQuiet(helper, PANE.north(), true);
+        helper.setBlock(PANE, casement.setValue(CasementBlock.OPEN, true));
+        assertQuiet(helper, PANE.north(), false);
+        finish(helper);
+    }
+
+    private static void assertQuiet(GameTestHelper helper, BlockPos pos, boolean expected) {
+        boolean quiet = HushGlass.quietBlocks(helper.getLevel().getChunkAt(helper.absolutePos(PANE))).contains(helper.absolutePos(pos));
+        helper.assertValueEqual(quiet, expected, "quiet at " + pos.toShortString());
     }
 
     private static void finish(GameTestHelper helper) {

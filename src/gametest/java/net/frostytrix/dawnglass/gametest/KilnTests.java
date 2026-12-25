@@ -291,8 +291,7 @@ final class KilnTests {
     private static void hang(GameTestHelper helper, BlockPos pos, Direction front) {
         helper.setBlock(pos, ModContent.DAWNGLASS.get().defaultBlockState()
                 .setValue(DawnglassBlock.FACING, front)
-                .setValue(DawnglassBlock.CLIMATE, GlassClimate.KILNED)
-                .setValue(DawnglassBlock.PLACED_SINCE_0_4, true));
+                .setValue(DawnglassBlock.CLIMATE, GlassClimate.KILNED));
     }
 
     private static boolean isWorking(GameTestHelper helper, BlockPos pos) {

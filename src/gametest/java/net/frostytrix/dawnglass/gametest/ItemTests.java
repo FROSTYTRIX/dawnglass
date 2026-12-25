@@ -43,8 +43,6 @@ final class ItemTests {
     private static final BlockPos PANE = FLOOR.above();
     private static final String TEXT = "block.dawnglass.dawnglass";
     private static final String CASEMENT_TEXT = "block.dawnglass.casement";
-    /** What only a pane can do: a casement never lies on the floor and is never trimmed. */
-    private static final Set<String> PANE_ONLY = Set.of(TEXT + ".floor", TEXT + ".trim");
 
     private ItemTests() {
     }
@@ -64,8 +62,6 @@ final class ItemTests {
 
     static void addTo(TestIndex index) {
         index.test("recipe_crafts_one_clear_pane", ItemTests::recipeCraftsOneClearPane, 20);
-        index.test("rinse_needs_one_filled_pane_alone", ItemTests::rinseNeedsOneFilledPaneAlone, 20);
-        index.test("rinse_unlock_loads", ItemTests::rinseUnlockLoads, 20);
         index.test("clear_pane_stacks_after_use", ItemTests::clearPaneStacksAfterUse, 20);
         index.test("texts_match_the_language_file", ItemTests::textsMatchTheLanguageFile, 20);
         for (GlassClimate climate : GlassClimate.values()) {
@@ -74,9 +70,6 @@ final class ItemTests {
             index.test("placing_restores_climate_" + name, helper -> placingRestoresClimate(helper, climate), 20);
             index.test("tooltip_lines_" + name, helper -> tooltipLines(helper, climate, false), 20);
             index.test("tooltip_lines_with_shift_" + name, helper -> tooltipLines(helper, climate, true), 20);
-            if (climate != GlassClimate.CLEAR) {
-                index.test("rinse_clears_" + name, helper -> rinseClears(helper, climate), 20);
-            }
         }
     }
 
@@ -85,32 +78,6 @@ final class ItemTests {
         helper.assertTrue(crafted.is(ModContent.DAWNGLASS_ITEM.get()), "the recipe should give a dawnglass");
         helper.assertValueEqual(crafted.getCount(), 1, "panes crafted");
         assertClimate(helper, crafted, GlassClimate.CLEAR);
-        helper.succeed();
-    }
-
-    private static void rinseClears(GameTestHelper helper, GlassClimate climate) {
-        ItemStack pane = DawnglassItem.of(climate);
-        ItemStack rinsed = craft(helper, 1, 1, pane).orElseThrow(() -> helper.assertionException("a filled pane should rinse"));
-        helper.assertTrue(ItemStack.matches(rinsed, DawnglassItem.of(GlassClimate.CLEAR)), "rinsing should give one plain clear pane");
-
-        pane.set(DataComponents.CUSTOM_NAME, Component.literal("Kitchen"));
-        helper.assertTrue(craft(helper, 1, 1, pane).isPresent(), "a renamed pane should rinse too");
-        helper.succeed();
-    }
-
-    private static void rinseNeedsOneFilledPaneAlone(GameTestHelper helper) {
-        ItemStack clear = DawnglassItem.of(GlassClimate.CLEAR);
-        ItemStack cold = DawnglassItem.of(GlassClimate.COLD);
-        helper.assertTrue(craft(helper, 1, 1, clear).isEmpty(), "a clear pane should craft into nothing");
-        helper.assertTrue(craft(helper, 2, 1, cold, clear).isEmpty(), "a filled and a clear pane should craft into nothing");
-        helper.assertTrue(craft(helper, 2, 1, cold, cold).isEmpty(), "two filled panes should craft into nothing");
-        helper.succeed();
-    }
-
-    /** A mistake in the file only shows as a line in the log, and the recipe would never reach the recipe book. */
-    private static void rinseUnlockLoads(GameTestHelper helper) {
-        helper.assertTrue(helper.getLevel().getServer().getAdvancements().get(Dawnglass.id("recipes/misc/rinse")) != null,
-                "the advancement that unlocks rinsing should load");
         helper.succeed();
     }
 
@@ -140,25 +107,43 @@ final class ItemTests {
     }
 
     private static void tooltipLines(GameTestHelper helper, GlassClimate climate, boolean shift) {
+        String hint = climate.getSerializedName() + ".hint";
+        List<String> first = climate == GlassClimate.CLEAR ? List.of("clear.places") : List.of();
         List<String> more = !shift ? List.of("shift") : switch (climate) {
-            case CLEAR -> List.of("clear.places", "clear.signs", "clear.wind", "clear.spawner", "ceiling", "floor", "trim");
-            case COLD -> List.of("reach", "cold.light", "cold.mix", "cold.pressed", "cold.frogs", "cold.spawner");
-            case WET -> List.of("reach", "wet.mix", "wet.pressed", "wet.spawner");
-            case DRY -> List.of("reach", "dry.mix", "dry.pressed", "dry.frogs", "dry.spawner");
-            case KILNED -> List.of("kilned.touch", "kilned.blocks", "reach");
-            case SALTED -> List.of("reach", "salted.wax", "salted.breathe");
-            case HUSHED -> List.of("hushed.except");
-            case STILLED -> List.of("reach");
+            case CLEAR -> List.of("clear.signs", "clear.wind", "clear.spawner");
+            case COLD -> List.of("reach", "cold.light", "cold.mix", "cold.pressed", "cold.frogs", "cold.spawner", "buckets", "signal");
+            case WET -> List.of("reach", "wet.mix", "wet.pressed", "wet.mud", "wet.spawner", "buckets", "signal");
+            case DRY -> List.of("reach", "dry.mix", "dry.pressed", "dry.frogs", "dry.spawner", "signal");
+            case KILNED -> List.of("kilned.touch", "kilned.blocks", "reach", "signal");
+            case SALTED -> List.of("reach", "salted.wax", "salted.breathe", "signal");
+            case HUSHED -> List.of("hushed.except", "hushed.quiet");
+            case STILLED -> List.of("stilled.hold", "reach");
         };
-        List<String> pane = Stream.concat(Stream.of(climate.getSerializedName() + ".hint"), more.stream()).map(key -> TEXT + "." + key).toList();
+        boolean placing = shift && climate == GlassClimate.CLEAR;
+
+        List<String> pane = new ArrayList<>(paneKeys(List.of(hint), first, more));
+        if (placing) {
+            pane.addAll(paneKeys(List.of("turn", "trim")));
+        }
         assertTooltip(helper, DawnglassItem.of(climate), shift, pane);
 
-        // A casement says how it opens right after the hint, then what its pane says.
-        List<String> casement = new ArrayList<>(pane);
-        casement.removeAll(PANE_ONLY);
-        casement.add(1, CASEMENT_TEXT + ".opens");
+        // A casement never turns and is never trimmed, so it only says how to hang it flat.
+        List<String> casement = new ArrayList<>(paneKeys(List.of(hint)));
+        casement.add(CASEMENT_TEXT + ".opens");
+        casement.addAll(paneKeys(first, more));
+        if (placing) {
+            casement.addAll(paneKeys(List.of("ceiling")));
+        }
+        if (shift) {
+            casement.add(CASEMENT_TEXT + ".apart");
+        }
         assertTooltip(helper, casement(climate), shift, casement);
         helper.succeed();
+    }
+
+    @SafeVarargs
+    private static List<String> paneKeys(List<String>... parts) {
+        return Stream.of(parts).flatMap(List::stream).map(key -> TEXT + "." + key).toList();
     }
 
     private static void assertTooltip(GameTestHelper helper, ItemStack stack, boolean shift, List<String> expected) {

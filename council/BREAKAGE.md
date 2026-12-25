@@ -33,7 +33,6 @@ and was fixed. Since then the full suite, frogs included, has passed three times
 
 | Test (`break_`) | Attack | Expected | Result | Owner to fix |
 |---|---|---|---|---|
-| `pane_saved_by_0_1` | Block state and data as 0.1 wrote them: facing north, no `working` | Loads, not lit, then fills a cauldron and lights | held (0.2, run 1) | explorer |
 | `signal_over_chunk_unload` | The chunk really unloads while the pane is working | Comparator stays at 15 through the reload and the next pulse | held (0.2, run 1) | explorer |
 | `signal_through_solid_block` | Comparator two blocks behind the pane, stone between | Rises to 15, falls to 0 | held (0.2, run 1) | explorer |
 | `pane_behind_solid_block_destroyed` | The same, and the working pane is destroyed | Falls to 0 | held (0.2, run 1) | explorer |
@@ -86,7 +85,7 @@ sign, let dawn come, and check that the pane learned the same thing. All eight h
 | `sign_world_bottom` | Desert, lowest layer: one pane buried, one in an open shaft | Nothing buried, dry in the shaft | held (0.3, run 1) | explorer |
 | `sign_under_water` | One block of water above the pane | Nothing: water dims the sky to 14 | held (0.3, run 1) | explorer |
 | `sign_at_night_in_rain` | Midnight in a storm, no dawn afterwards | Still wet | held (0.3, run 1) | explorer |
-| `sign_nether_and_end` | The rule asked in the real Nether and End, no pane placed | Nothing in either | held (0.3, run 1) | explorer |
+| `sign_nether_and_end` | The rule asked in the real Nether and End, no pane placed | 0.3: nothing in either. 0.5: kilned and stilled | held (0.3, run 1); 0.5 version not run | explorer |
 
 Why `sign_at_snow_line` failed: it used windswept hills, where the first snow lies between y -13 and 2 in the test world,
 depending on the place (300,000 places sampled). Rooms start at y 4, so it already snowed where the test began to look, and
@@ -112,15 +111,13 @@ Seen in the client:
 
 ## 0.4: wave 1
 
-Attacks on learning and the mark, hushed, stilled and salted glass, firebreak, pressing and spawners. They ran
+Attacks on learning, hushed, stilled and salted glass, firebreak, pressing and spawners. They ran
 with wave 2 already in the code.
 
 | Test (`break_`) | Attack | Expected | Result | Owner to fix |
 |---|---|---|---|---|
-| `pane_of_0_3_by_the_sea` | A clear pane read from the state and data 0.3 saved, in an ocean over a dawn; then broken and hung again | Stays clear, no mark. Hung again, it learns salted at the next dawn | held (0.4, run 1) | explorer |
-| `learning_over_chunk_unload` | A marked clear pane by the sea and a changed spawner, chunk really unloaded over dawn | Learns salted and keeps its mark; the spawner still holds strays | held (0.4, run 1) | explorer, gremlin (spawner) |
-| `learning_in_the_real_end` | Marked and unmarked panes in the real End, only the End's clock moved past dawn | Marked learns stilled, unmarked stays clear | held (0.4, run 1) | explorer |
-| `marked_pane_full_inventory` | One free slot, one old and one marked cold pane broken | Both go into the same stack | held (0.4, run 1) | explorer, purist (loot table) |
+| `learning_over_chunk_unload` | A clear pane by the sea and a changed spawner, chunk really unloaded over dawn | Learns salted; the spawner still holds strays | held (0.4, run 1) | explorer, gremlin (spawner) |
+| `learning_in_the_real_end` | A pane in the real End; first the End's clock passes a dawn, then the Overworld's | Clear after the first, stilled after the second | 0.5 version not run | explorer |
 | `wet_and_salted_on_one_wall` | The two panes side by side, a cauldron and concrete powder in reach | Each does its own job; both signals end | held (0.4, run 1) | gremlin |
 | `two_still_panes_one_removed` | Two panes hold one block; one goes, then the other, then one comes back | Held, held, free, held | held (0.4, run 1) | engineer |
 | `still_pane_replaced` | Gone within a tick, replaced by a wet pane, turned away, overwritten in the chunk without `setRemoved`, replaced by stone | Free at once each time | held (0.4, run 1) | engineer |
@@ -137,7 +134,6 @@ with wave 2 already in the code.
 
 Reading the code against the 26.3 sources turned up no defect. What it settled, without a test of its own:
 
-- **Old saves.** A property missing from a saved state gets the default, so the default of `placed_since_0_4` must stay false.
 - **Still glass.** It looks at the block again on every question, so an outdated entry in its list can't hold anything.
 - **Hushed glass.** Mobs that come with a new chunk have another spawn reason and return before any chunk is looked up.
 - **Drowned and strays.** Vanilla waives the water and open sky they need when a spawner makes them.
@@ -159,6 +155,8 @@ Also seen in 0.4:
   did no new job after a dawn, and stacked with new ones.
 - **`hushed_pane_stops_monsters_in_range` failed in one run.** Most likely another test had left a hushed pane in range; this
   wasn't proven. The Hush tests now take down every other hushed pane in reach first, and have passed four full runs in a row.
+
+0.5 removed the mark that told old panes from new ones, and with it the three tests that only read old saves or proved the mark.
 
 ## What the tests can and can't show
 

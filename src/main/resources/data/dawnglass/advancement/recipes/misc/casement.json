@@ -26,7 +26,8 @@
   ],
   "rewards": {
     "recipes": [
-      "dawnglass:casement"
+      "dawnglass:casement",
+      "dawnglass:casement_apart"
     ]
   }
 }

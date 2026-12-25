@@ -185,8 +185,7 @@ final class BreakCasementTests {
         hang(helper, wet, GlassClimate.WET, true);
         helper.setBlock(dry, ModContent.DAWNGLASS.get().defaultBlockState()
                 .setValue(DawnglassBlock.FACING, Direction.SOUTH)
-                .setValue(DawnglassBlock.CLIMATE, GlassClimate.DRY)
-                .setValue(DawnglassBlock.PLACED_SINCE_0_4, true));
+                .setValue(DawnglassBlock.CLIMATE, GlassClimate.DRY));
         ClimateEffects.pulse(helper.getLevel(), helper.absolutePos(dry), Direction.SOUTH, Climate.DRY);
         helper.assertBlockPresent(Blocks.COBBLESTONE, TARGET);
 

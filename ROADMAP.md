@@ -15,6 +15,10 @@ Signs on a clear pane that stands in a good place, and clearer tooltips. See `DE
 The Nether, the oceans, the deep dark and the End teach a pane. Panes pressed on blocks, casements, floor glass, open frames and a
 morning wind. See `DESIGN.md`.
 
+## 0.5: simpler, and finished
+One rule for every pane, casements that come apart, one gesture to turn a pane, dispensers on cauldrons, quiet hushed glass, sand and coral
+under stilled glass, and mud. No ninth climate and no more pairs. See `DESIGN.md`.
+
 ## Later
 - Villagers born in front of a pane taking its climate's look. Voted down in 0.4: nothing in the game would tell the player why.
 - Panes that work on stacks in a hopper line or a chest.

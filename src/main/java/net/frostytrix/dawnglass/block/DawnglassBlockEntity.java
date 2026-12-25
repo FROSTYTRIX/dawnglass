@@ -83,7 +83,7 @@ public class DawnglassBlockEntity extends BlockEntity {
 
     void tick(ServerLevel level, BlockPos pos, BlockState state) {
         if (placedAt == null) {
-            waitFrom(level, clockFor(level, state));
+            waitFrom(level, clockFor(level));
         }
 
         long salt = pos.hashCode();
@@ -96,7 +96,7 @@ public class DawnglassBlockEntity extends BlockEntity {
             ClimateEffects.putOutFire(level, pos, state.getValue(DawnglassBlock.FACING));
         }
         if (climate == GlassClimate.CLEAR && Math.floorMod(level.getGameTime() + salt, DAWN_CHECK_PERIOD) == 0) {
-            checkForDawn(level, pos, state, clockFor(level, state));
+            checkForDawn(level, pos, state, clockFor(level));
         }
     }
 
@@ -106,7 +106,7 @@ public class DawnglassBlockEntity extends BlockEntity {
         }
         Direction front = state.getValue(DawnglassBlock.FACING);
         GlassClimate climate = state.getValue(DawnglassBlock.CLIMATE);
-        boolean changed = DawnglassBlock.isMarked(state) && SpawnerGlass.press(level, pos, front, climate.core());
+        boolean changed = SpawnerGlass.press(level, pos, front, climate.core());
         // A clear pane can change a spawner back, but it never gives a signal.
         if (climate != GlassClimate.CLEAR) {
             setWorking(changed || ClimateEffects.pulse(level, pos, front, climate.core()));
@@ -114,11 +114,10 @@ public class DawnglassBlockEntity extends BlockEntity {
     }
 
     /**
-     * Marked panes go by the Overworld's mornings in the Nether, which has no clock, and in the End, whose clock no sleeper
-     * moves. Older panes keep to their own dimension's clock, or stand still without one, as they always did.
+     * Panes go by the Overworld's mornings in the Nether, which has no clock, and in the End, whose clock no sleeper moves.
      */
-    private static long clockFor(ServerLevel level, BlockState state) {
-        boolean borrows = DawnglassBlock.isMarked(state) && (!hasClock(level) || level.dimension() == Level.END);
+    private static long clockFor(ServerLevel level) {
+        boolean borrows = !hasClock(level) || level.dimension() == Level.END;
         return borrows ? level.getOverworldClockTime() : level.getDefaultClockTime();
     }
 
@@ -147,7 +146,7 @@ public class DawnglassBlockEntity extends BlockEntity {
         if (climate != GlassClimate.CLEAR) {
             level.setBlock(pos, state.setValue(DawnglassBlock.CLIMATE, climate), Block.UPDATE_ALL);
             level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.0F, 1.0F);
-        } else if (firstDawn && DawnglassBlock.isMarked(state) && hasClock(level) && level.canSeeSky(pos)) {
+        } else if (firstDawn && hasClock(level) && level.canSeeSky(pos)) {
             seekingWind = true;
             MorningWind.seek(level, pos);
         }
@@ -159,14 +158,14 @@ public class DawnglassBlockEntity extends BlockEntity {
      */
     public static GlassClimate climateAtDawn(Level level, BlockPos pos) {
         boolean openSky = level.canSeeSky(pos);
-        // Without a clock of its own a dimension has no dawn for these.
+        // A dimension without a clock has no weather to learn from.
         if (openSky && hasClock(level)) {
             GlassClimate climate = climateOfWeather(level.getBiome(pos).value(), pos, level.getSeaLevel());
             if (climate != GlassClimate.CLEAR) {
                 return climate;
             }
         }
-        return DawnglassBlock.isMarked(level.getBlockState(pos)) ? climateOfPlace(level, pos, openSky) : GlassClimate.CLEAR;
+        return climateOfPlace(level, pos, openSky);
     }
 
     /** The climate this biome's weather gives at this position, whatever the sky and the clock. */

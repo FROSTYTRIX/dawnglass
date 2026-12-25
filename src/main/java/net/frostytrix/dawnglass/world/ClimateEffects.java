@@ -18,11 +18,14 @@ import net.frostytrix.dawnglass.core.Side;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -45,7 +48,7 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.Fluids;
 import org.jspecify.annotations.Nullable;
 
-/** What a climate does to the blocks in front of a pane. The tables are in DESIGN.md, under Pulse and New in 0.4. */
+/** What a climate does to the blocks in front of a pane. The tables are in DESIGN.md, under Pulse, New in 0.4 and New in 0.5. */
 public final class ClimateEffects {
     /** Vanilla freezes water and settles snow only below this block light. */
     private static final int TOO_BRIGHT = 10;
@@ -75,7 +78,7 @@ public final class ClimateEffects {
             case WET -> {
                 waterFarmland(level, reach);
                 yield mix(level, reach, Climate.COLD) || fillCauldron(level, reach)
-                        || weather(level, pane, front, Climate.DRY);
+                        || weather(level, pane, front, Climate.DRY) || soak(level, pane.relative(front));
             }
             case DRY -> drySponge(level, reach) || dryMud(level, reach)
                     || weather(level, pane, front, Climate.WET) || packIce(level, pane, front, Climate.COLD);
@@ -204,6 +207,18 @@ public final class ClimateEffects {
         return cauldron != null && addLevel(level, cauldron, Blocks.WATER_CAULDRON);
     }
 
+    /** Dirt right in front of the pane, as with a water bottle. */
+    private static boolean soak(ServerLevel level, BlockPos pos) {
+        BlockState state = stateAt(level, pos);
+        if (state == null || !state.is(BlockTags.CONVERTIBLE_TO_MUD)) {
+            return false;
+        }
+        level.sendParticles(ParticleTypes.SPLASH, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 5, 0.25, 0, 0.25, 1);
+        level.playSound(null, pos, SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, 1.0F, 1.0F);
+        change(level, pos, Blocks.MUD.defaultBlockState());
+        return true;
+    }
+
     // Dry
 
     private static boolean drySponge(ServerLevel level, List<Touched> reach) {
@@ -318,8 +333,7 @@ public final class ClimateEffects {
     /** Changes the block right in front of this pane if a pane of the other climate is pressed on it too. */
     private static boolean press(ServerLevel level, BlockPos pane, Direction front, Climate other, Block result) {
         BlockPos pos = pane.relative(front);
-        BlockState glass = stateAt(level, pane);
-        if (glass == null || !DawnglassBlock.isMarked(glass) || !isPressedBy(level, pos, other)) {
+        if (!isPressedBy(level, pos, other)) {
             return false;
         }
         level.levelEvent(LevelEvent.PARTICLES_AND_SOUND_DESTROY_BLOCK, pos, Block.getId(level.getBlockState(pos)));
@@ -331,7 +345,6 @@ public final class ClimateEffects {
         for (Direction side : Direction.values()) {
             BlockState pane = stateAt(level, pos.relative(side));
             if (pane != null
-                    && DawnglassBlock.isMarked(pane)
                     && DawnglassBlock.isAtWork(pane)
                     && pane.getValue(DawnglassBlock.CLIMATE).core() == climate
                     && pane.getValue(DawnglassBlock.FACING) == side.getOpposite()) {
@@ -365,8 +378,13 @@ public final class ClimateEffects {
 
     // Reach
 
+    /** The places a pane reaches in loaded chunks, nearest first. The client may ask too. */
+    public static List<BlockPos> reachOf(Level level, BlockPos pane, Direction front) {
+        return touched(level, pane, front).stream().map(Touched::pos).toList();
+    }
+
     /** The loaded blocks a pane touches, nearest first. */
-    static List<Touched> touched(ServerLevel level, BlockPos pane, Direction front) {
+    static List<Touched> touched(Level level, BlockPos pane, Direction front) {
         List<Cell> cells = Reach.of(new Cell(pane.getX(), pane.getY(), pane.getZ()), Side.valueOf(front.name()),
                 cell -> isFull(level, toPos(cell)));
         List<Touched> blocks = new ArrayList<>(cells.size());
@@ -418,7 +436,7 @@ public final class ClimateEffects {
                 && Math.abs(a.getZ() - b.getZ()) <= Reach.SIZE;
     }
 
-    private static boolean isFull(ServerLevel level, BlockPos pos) {
+    private static boolean isFull(Level level, BlockPos pos) {
         BlockState state = stateAt(level, pos);
         return state == null
                 || state.getBlock() instanceof FarmlandBlock
@@ -427,7 +445,7 @@ public final class ClimateEffects {
     }
 
     /** The block here, or null if its chunk isn't loaded. Never loads one. */
-    static @Nullable BlockState stateAt(ServerLevel level, BlockPos pos) {
+    static @Nullable BlockState stateAt(Level level, BlockPos pos) {
         LevelChunk chunk = level.getChunkSource().getChunkNow(chunkOf(pos.getX()), chunkOf(pos.getZ()));
         return chunk == null ? null : chunk.getBlockState(pos);
     }

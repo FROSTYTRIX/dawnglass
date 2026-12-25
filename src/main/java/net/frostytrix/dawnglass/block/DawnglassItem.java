@@ -61,6 +61,9 @@ public class DawnglassItem extends BlockItem {
         if (casement) {
             lines.accept(gray(getDescriptionId() + ".opens"));
         }
+        if (climate == GlassClimate.CLEAR) {
+            lines.accept(line("clear.places"));
+        }
         if (!flag.hasShiftDown()) {
             lines.accept(line("shift"));
             return;
@@ -68,26 +71,27 @@ public class DawnglassItem extends BlockItem {
         for (String key : more(climate)) {
             lines.accept(line(key));
         }
-        // How to place and trim is only on the clear pane, which everyone holds first.
+        // How to turn and trim is only on the clear pane, which everyone holds first. A casement can do neither.
         if (climate == GlassClimate.CLEAR) {
-            lines.accept(line("ceiling"));
-            if (!casement) {
-                lines.accept(line("floor"));
-                lines.accept(line("trim"));
+            for (String key : casement ? List.of("ceiling") : List.of("turn", "trim")) {
+                lines.accept(line(key));
             }
+        }
+        if (casement) {
+            lines.accept(gray(getDescriptionId() + ".apart"));
         }
     }
 
     private static List<String> more(GlassClimate climate) {
         return switch (climate) {
-            case CLEAR -> List.of("clear.places", "clear.signs", "clear.wind", "clear.spawner");
-            case COLD -> List.of("reach", "cold.light", "cold.mix", "cold.pressed", "cold.frogs", "cold.spawner");
-            case WET -> List.of("reach", "wet.mix", "wet.pressed", "wet.spawner");
-            case DRY -> List.of("reach", "dry.mix", "dry.pressed", "dry.frogs", "dry.spawner");
-            case KILNED -> List.of("kilned.touch", "kilned.blocks", "reach");
-            case SALTED -> List.of("reach", "salted.wax", "salted.breathe");
-            case HUSHED -> List.of("hushed.except");
-            case STILLED -> List.of("reach");
+            case CLEAR -> List.of("clear.signs", "clear.wind", "clear.spawner");
+            case COLD -> List.of("reach", "cold.light", "cold.mix", "cold.pressed", "cold.frogs", "cold.spawner", "buckets", "signal");
+            case WET -> List.of("reach", "wet.mix", "wet.pressed", "wet.mud", "wet.spawner", "buckets", "signal");
+            case DRY -> List.of("reach", "dry.mix", "dry.pressed", "dry.frogs", "dry.spawner", "signal");
+            case KILNED -> List.of("kilned.touch", "kilned.blocks", "reach", "signal");
+            case SALTED -> List.of("reach", "salted.wax", "salted.breathe", "signal");
+            case HUSHED -> List.of("hushed.except", "hushed.quiet");
+            case STILLED -> List.of("stilled.hold", "reach");
         };
     }
 

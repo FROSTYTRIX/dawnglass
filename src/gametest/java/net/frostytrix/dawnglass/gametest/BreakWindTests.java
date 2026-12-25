@@ -51,6 +51,7 @@ final class BreakWindTests {
 
     static void addTo(TestIndex index) {
         index.test("break_floor_under_a_low_ceiling", BreakWindTests::lowCeiling, 20);
+        index.test("break_floor_turned_again_and_again", BreakWindTests::turnsAgainAndAgain, 20);
         index.test("break_floor_pulls_nobody_down", BreakWindTests::pullsNobodyDown, 20);
         index.test("break_flat_panes_hold_what_lands_on_them", BreakWindTests::holdsWhatLandsOnIt, 60);
         index.test("break_floor_mobs_walk_over_it", helper -> mobsWalkOverIt(helper, false), 300);
@@ -72,7 +73,10 @@ final class BreakWindTests {
 
     // Floor glass
 
-    /** Two blocks high, and the glass takes 2/16 of that: enough left for a creeper (1.7), not for a husk (1.95). */
+    /**
+     * Two blocks high, and the glass takes 2/16 of that: enough left for a creeper (1.7), not for a husk (1.95). The husk is
+     * also in the way of the ceiling position, so the pane stays upright.
+     */
     private static void lowCeiling(GameTestHelper helper) {
         for (BlockPos ceiling : BlockPos.betweenClosed(PANE.offset(-1, 2, -1), PANE.offset(1, 2, 1))) {
             helper.setBlock(ceiling.immutable(), Blocks.STONE);
@@ -90,6 +94,22 @@ final class BreakWindTests {
         turn(helper, PANE);
         helper.assertBlockProperty(PANE, DawnglassBlock.FACING, Direction.UP);
         helper.assertTrue(Math.abs(fits.getY() - floor - THICKNESS) < 0.01, "The mob should stand on the glass, not at " + fits.getY());
+        helper.succeed();
+    }
+
+    /** Whoever stands there blocks the ceiling position, and ends up no higher and no lower after any number of clicks. */
+    private static void turnsAgainAndAgain(GameTestHelper helper) {
+        helper.setBlock(PANE, pane(GlassClimate.CLEAR, Direction.NORTH));
+        Mob mob = helper.spawnWithNoFreeWill(EntityTypes.CREEPER, BESIDE_THE_GLASS);
+        double onGlass = helper.absolutePos(PANE).getY() + THICKNESS;
+        for (int i = 0; i < 10; i++) {
+            turn(helper, PANE);
+            helper.assertBlockProperty(PANE, DawnglassBlock.FACING, Direction.UP);
+            helper.assertTrue(Math.abs(mob.getY() - onGlass) < 0.01, "The mob should stand on the glass, not at " + mob.getY());
+            turn(helper, PANE);
+            helper.assertBlockProperty(PANE, DawnglassBlock.FACING, Direction.NORTH);
+        }
+        mob.discard();
         helper.succeed();
     }
 
@@ -247,6 +267,8 @@ final class BreakWindTests {
         helper.assertBlockPresent(Blocks.STONE, above);
 
         turn(helper, PANE);
+        helper.assertBlockProperty(PANE, DawnglassBlock.FACING, Direction.DOWN);
+        turn(helper, PANE);
         helper.assertBlockProperty(PANE, DawnglassBlock.FACING, Direction.NORTH);
         helper.assertBlockPresent(Blocks.STONE, above);
         helper.succeed();
@@ -357,8 +379,7 @@ final class BreakWindTests {
     private static BlockState pane(GlassClimate climate, Direction front) {
         return ModContent.DAWNGLASS.get().defaultBlockState()
                 .setValue(DawnglassBlock.FACING, front)
-                .setValue(DawnglassBlock.CLIMATE, climate)
-                .setValue(DawnglassBlock.PLACED_SINCE_0_4, true);
+                .setValue(DawnglassBlock.CLIMATE, climate);
     }
 
     /** Sneaking, with empty hands. */

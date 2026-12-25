@@ -62,7 +62,7 @@ final class SkylightTests {
         index.test("floor_stops_flat_pane", SkylightTests::floorStopsIt, 20);
         index.alone("flat_pane_learns_at_dawn", SkylightTests::learnsAtDawn, 200);
         index.test("flat_pane_drops_and_goes_back_up", SkylightTests::dropsAndGoesBackUp, 20);
-        index.test("sneaking_with_empty_hands_lays_the_pane_down", SkylightTests::laysDownAndStandsUp, 20);
+        index.test("sneaking_with_empty_hands_turns_the_pane", SkylightTests::turnsAllTheWay, 20);
         index.test("only_sneaking_with_empty_hands_turns_a_pane", SkylightTests::otherwiseStays, 20);
         index.test("laying_a_pane_lifts_who_stands_there", SkylightTests::liftsWhoStandsThere, 20);
         index.test("pane_turns_in_a_passage_two_blocks_high", SkylightTests::turnsInLowPassage, 20);
@@ -81,7 +81,6 @@ final class SkylightTests {
         place(helper, DawnglassItem.of(GlassClimate.COLD), sneaking, pitch);
         helper.assertBlockProperty(ON_FLOOR, DawnglassBlock.FACING, expected);
         helper.assertBlockProperty(ON_FLOOR, DawnglassBlock.CLIMATE, GlassClimate.COLD);
-        helper.assertBlockProperty(ON_FLOOR, DawnglassBlock.PLACED_SINCE_0_4, true);
         helper.succeed();
     }
 
@@ -199,7 +198,7 @@ final class SkylightTests {
     }
 
     /** Goes through the server's own handling of a click, which decides whether a sneaking player reaches the block. */
-    private static void laysDownAndStandsUp(GameTestHelper helper) {
+    private static void turnsAllTheWay(GameTestHelper helper) {
         for (Direction looking : Direction.Plane.HORIZONTAL) {
             helper.setBlock(ON_FLOOR, pane(GlassClimate.COLD, Direction.NORTH).setValue(DawnglassBlock.TRIMMED, true));
             ServerPlayer player = sneaking(helper, looking);
@@ -208,6 +207,10 @@ final class SkylightTests {
             helper.assertValueEqual(laid, pane(GlassClimate.COLD, Direction.UP).setValue(DawnglassBlock.TRIMMED, true), "pane laid down");
             AABB box = laid.getShape(helper.getLevel(), helper.absolutePos(ON_FLOOR)).bounds();
             helper.assertValueEqual(box, new AABB(0, 0, 0, 1, 2 / 16.0, 1), "shape of a floor pane");
+
+            click(helper, player);
+            helper.assertValueEqual(helper.getBlockState(ON_FLOOR), flat(GlassClimate.COLD).setValue(DawnglassBlock.TRIMMED, true),
+                    "pane hung flat");
 
             click(helper, player);
             helper.assertValueEqual(helper.getBlockState(ON_FLOOR),
@@ -236,9 +239,6 @@ final class SkylightTests {
         click(helper, visitor);
         helper.assertBlockProperty(ON_FLOOR, DawnglassBlock.FACING, Direction.NORTH);
 
-        helper.setBlock(ON_FLOOR, flat(GlassClimate.COLD));
-        click(helper, sneaking(helper, Direction.SOUTH));
-        helper.assertBlockProperty(ON_FLOOR, DawnglassBlock.FACING, Direction.DOWN);
         helper.succeed();
     }
 
@@ -256,6 +256,7 @@ final class SkylightTests {
         }
         helper.assertTrue(below.getY() < floor, "Whoever is under the floor should stay there");
 
+        // The next turn would hang the glass across them, so it's skipped.
         click(helper, sneaking(helper, Direction.SOUTH));
         helper.assertBlockProperty(ON_FLOOR, DawnglassBlock.FACING, Direction.NORTH);
         for (Entity left : List.of(chicken, villager)) {
@@ -275,7 +276,7 @@ final class SkylightTests {
         helper.succeed();
     }
 
-    /** The trapdoor leaves 1.81 blocks for someone 1.8 tall, and nothing for the glass. Once they're gone, the pane turns. */
+    /** The trapdoor leaves 1.81 blocks for someone 1.8 tall, and nothing for the glass on the floor or across them. */
     private static void waitsUnderLowCeiling(GameTestHelper helper) {
         helper.setBlock(ON_FLOOR, pane(GlassClimate.CLEAR, Direction.NORTH));
         helper.setBlock(ON_FLOOR.above(), Blocks.IRON_TRAPDOOR.defaultBlockState().setValue(TrapDoorBlock.HALF, Half.TOP));
@@ -284,6 +285,9 @@ final class SkylightTests {
         click(helper, sneaking(helper, Direction.SOUTH));
         helper.assertBlockProperty(ON_FLOOR, DawnglassBlock.FACING, Direction.NORTH);
         helper.assertValueEqual(person.getY(), floor, "height of someone with no room");
+        // Both flat positions are skipped, which leaves an upright pane that faces whoever clicks.
+        click(helper, sneaking(helper, Direction.EAST));
+        helper.assertBlockProperty(ON_FLOOR, DawnglassBlock.FACING, Direction.WEST);
 
         person.discard();
         click(helper, sneaking(helper, Direction.SOUTH));
