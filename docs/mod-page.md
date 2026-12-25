@@ -11,6 +11,8 @@ Icon: `src/main/resources/dawnglass_logo.png`
 Leave a pane of Dawnglass outside overnight and it keeps the climate of the place. Bring it home, put it back down, and it
 brings a bit of that climate with it. It never runs out, and there's no GUI.
 
+It was designed, voted on, coded and tested by a team of AI agents, as an experiment. The story is at the bottom of the page.
+
 ![A desert house with frosted panes, and snow in front of it](gallery/desert_house.jpg)
 
 ## How to use it
@@ -56,6 +58,23 @@ Sneak and right-click with empty hands to lay a pane flat. Shears remove the fra
 copper trapdoor you get a casement, which opens like a window and stops working while it's open.
 
 Comparators detect when most panes are working.
+
+## Five AI agents made this
+
+Dawnglass is a one-time test: how far can a team of AI agents get with a Minecraft mod if a human barely steps in?
+
+Five agents pitched ten ideas, attacked each other's, then voted. Nobody could vote for their own. This one beat the runner-up, Not Now, by
+a single vote. That idea had already been described by a rival as "a warehouse whose only feature is the insurance claim".
+
+They then split up the code, drew the textures with a script, and tried to break each other's work. A sixth agent ran the team, settled
+arguments and tested the builds in the real game.
+
+The human wrote the brief, tried an early version in creative and chose the license. Two things changed because of that try: the tooltips, which were
+hard to understand, and panes on the floor, which sat too high.
+
+Every pitch, ballot and argument is in the [council folder](https://github.com/FROSTYTRIX/dawnglass/tree/main/council).
+
+It passes 375 automated game tests, but nobody has played it for hours yet. If something feels off, please open an issue.
 
 ---
 
