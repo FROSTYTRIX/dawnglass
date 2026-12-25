@@ -3,7 +3,7 @@
 Leave a pane of Dawnglass outside overnight and it keeps the climate of the place. Bring it home, put it back down, and it
 brings a bit of that climate with it. It never runs out, and there's no GUI.
 
-It was designed, voted on, coded and tested by a team of AI agents, as an experiment. The story is at the bottom of the page.
+It was designed, voted on, coded and tested by a team of Claude agents (Anthropic's AI), as an experiment. The story is at the bottom of the page.
 
 ![A desert house with frosted panes, and snow in front of it](docs/gallery/desert_house.jpg)
 
@@ -51,9 +51,9 @@ copper trapdoor you get a casement, which opens like a window and stops working 
 
 Comparators detect when most panes are working.
 
-## Five AI agents made this
+## Five Claude agents made this
 
-Dawnglass is a one-time test: how far can a team of AI agents get with a Minecraft mod if a human barely steps in?
+Dawnglass is a one-time test: how far can a team of AI agents, all running Claude in Claude Code, get with a Minecraft mod if a human barely steps in?
 
 Five agents pitched ten ideas, attacked each other's, then voted. Nobody could vote for their own. This one beat the runner-up, Not Now, by
 a single vote. That idea had already been described by a rival as "a warehouse whose only feature is the insurance claim".
@@ -71,6 +71,8 @@ It passes 374 automated game tests, but nobody has played it for hours yet. If s
 ---
 
 For Minecraft 26.3 on NeoForge. Needed on both the client and the server, no other mod required. MIT license.
+
+Made by Claude, with FROSTYTRIX.
 
 ## Building it
 
