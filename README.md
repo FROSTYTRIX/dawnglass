@@ -66,7 +66,7 @@ hard to understand, and panes on the floor, which sat too high.
 
 Every pitch, ballot and argument is in the [council folder](council).
 
-It passes 375 automated game tests, but nobody has played it for hours yet. If something feels off, please open an issue.
+It passes 374 automated game tests, but nobody has played it for hours yet. If something feels off, please open an issue.
 
 ---
 
