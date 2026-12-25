@@ -91,9 +91,15 @@ for a morning. The Nether and the End go by the Overworld's mornings, so sleepin
   both saw the pool freeze, and both saw a clear pane learn a swamp at dawn.
 - **Cost, measured on an Apple M5:** a pulse takes about 0.01 ms for a finished pane and 0.24 ms with 40 panes around one
   cauldron. 200 panes would add about 0.03 ms to each 50 ms tick, or 0.5 ms if all were crowded like that.
-- **New in 0.5, by game tests only:** dispensers on a clock lose no bucket, sand and coral under stilled glass, mud, casements taken
-  apart, the turning order, and which blocks a hushed pane makes quiet.
-- **A dedicated server, without a client:** it starts, bakes stone, sets concrete, makes snow, learns at dawn and stops with no errors (0.4.2).
+- **New in 0.5, by game tests and by script in the real client:** a pane turned through its three positions; sand, gravel, concrete powder
+  and dry coral kept by a stilled pane, next to a set without one that fell and died; a pane broken by hand, after which the sand hung
+  until its next update; dirt to mud to clay; a dispenser that kept its bucket when fired early and gave a water bucket when the
+  cauldron was full; stacks of casements taken apart with a click and with Shift-click, every trapdoor back.
+- **Quiet glass,** by logging what the client plays: door, cow and villager in front of the pane muted; the same door through an open
+  casement, a door behind the pane, a zombie, a note block, lit TNT and its blast all played.
+- **A real night:** after 5000 ticks, 30 monsters on a dark platform and none on the same platform with a hushed pane.
+- **A client on a dedicated server,** on one machine: panes placed, turned and trimmed, a swamp learned at dawn, stone baked, a door muted.
+  No errors on either side.
 - **A survival run by script, in the real client:** seven panes crafted at a table, placed in snow, a swamp, a desert, an ocean, the deep
   dark, the Nether and the End, one night slept in a bed, all seven filled and collected. Materials and travel came from commands.
 - **Cost of 0.4, same machine:** a world without stilled glass pays about 5 ns per random tick, and a base with 25 stilled panes
@@ -110,10 +116,6 @@ for a morning. The Nether and the End go by the Overworld's mornings, so sleepin
 - **The 0.2 steps by hand.** Sneaking to hang a pane was only done by scripts, and tadpoles were set one tick short of
   growing up.
 - **How it feels:** whether a new player understands the signs on a clear pane; whether 5 seconds is too slow, whether snow indoors gets annoying, whether the tooltips are enough.
-- **Sound.** The chime and the sponge were never heard; the game ran muted.
-- **0.5 in the client.** Nothing new has been seen or heard there. First: next to a hushed pane, a door should be silent, but lit TNT and
-  its blast should be heard.
-- **Taking apart a stack of casements,** with a click and with Shift-click. The trapdoors should all come back.
-- **Joining a dedicated server** with a client.
+- **Sound.** The chime and the sponge were never heard; the game ran muted. For 0.5, only which sounds play was checked, not how a quiet base feels.
 - **Other mods:** modded biomes, dimensions and clocks, shaders, minimaps, recipe viewers.
 - **Months in one world.** The longest a pane has run is a few in-game minutes.

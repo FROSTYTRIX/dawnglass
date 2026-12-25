@@ -6,8 +6,9 @@ To resume: read this file, then `DESIGN.md` for the rules and owners, then `git 
 **0.5.0 makes the mod simpler, and adds the last jobs.** It is on the branch `0.5`. Gone: the difference between old and new panes, and the
 rinse recipe. New: dispensers empty the cauldrons panes fill, hushed glass quiets a noisy base, stilled glass holds sand and keeps
 coral alive, a misted pane turns dirt into mud, a casement comes apart, and one gesture turns a pane. The rules are under "New in
-0.5" in `DESIGN.md`. 184 unit tests and 374 game tests pass (the server says 375: one is Minecraft's own). Nobody has seen or heard
-0.5 in the client yet: that comes first.
+0.5" in `DESIGN.md`. 184 unit tests and 374 game tests pass (the server says 375: one is Minecraft's own). Every new
+feature was then played by script in the real client, and a client joined a dedicated server. No defect found. Still to do by hand: how
+it feels and sounds.
 
 **0.4.2 follows a scripted survival run in the real client**: panes crafted at a table, placed in seven natural places in three
 dimensions, a night in a bed, all collected by hand and used at home. It found that sleeping didn't count in the End, now fixed, and
@@ -56,7 +57,7 @@ ticks only once its neighbours are generated.
 ## Next
 1. Finish `PLAYTEST.md` by hand, above all the survival run. Most likely to change: the 5-second pulse (`core/Pulse.PERIOD`), and how
    snow indoors feels.
-2. Join a dedicated server with a client. The server alone starts, works and stops cleanly.
+2. Try a real network. A client on a dedicated server worked, on one machine.
 3. Merge into `main` once it has been played.
 
 ## Before publishing

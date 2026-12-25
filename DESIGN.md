@@ -351,7 +351,8 @@ something updates it, and then each that falls updates the next, so a whole ceil
 its next update once the pane is gone. Every other scheduled tick still runs. An open casement holds nothing.
 
 **Hushed glass is quiet.** On the client, sounds of blocks, animals and villagers (sources `BLOCKS` and `NEUTRAL`) that start in the usual
-reach of a hushed pane make no sound. Monsters, players, music, records, weather and the interface stay audible, and so do sounds
+reach of a hushed pane make no sound. Monsters, players, music, records, note blocks (vanilla files them with
+records), weather and the interface stay audible, and so do sounds
 already playing. Looping sounds that follow something, like a bee or a minecart, stay audible too: they start once, and a loop stopped here
 would stay silent everywhere. It never hides danger: explosions, lit TNT, the sculk
 shrieker, the raid horn, a growling wolf, a warning polar bear, a goat about to ram and a trial spawner's ominous item are heard as
