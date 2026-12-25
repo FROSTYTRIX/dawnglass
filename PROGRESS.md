@@ -32,7 +32,7 @@ server says 125: one is Minecraft's own).
 **0.2.0 is tagged `v0.2.0`.** It adds skylights, a comparator signal, and frogs that take a pane's climate.
 Build green, 113 unit tests and 110 game tests pass (the server says 111: one is Minecraft's own), three runs in a row.
 
-**0.1.1 is on `main`, tagged `v0.1.1`**: the first version under its final name. Nothing has been pushed or published.
+**0.1.1 is on `main`, tagged `v0.1.1`**: the first version under its final name. 
 
 ## Done
 - Council: pitches, fights, vote (`council/VERDICT.md`). Winner: Weatherglass, renamed
@@ -60,10 +60,9 @@ ticks only once its neighbours are generated.
 1. Finish `PLAYTEST.md` by hand, above all the survival run. Most likely to change: the 5-second pulse (`core/Pulse.PERIOD`), and how
    snow indoors feels.
 2. Try a real network. A client on a dedicated server worked, on one machine.
-3. Merge into `main` once it has been played.
 
-## Before publishing
-- License: MIT. The name is free on Modrinth and CurseForge (checked on 25 December 2026).
-- Don't publish on Modrinth as things stand: section 6 of its content rules (https://modrinth.com/legal/rules) doesn't allow this project.
-  Check CurseForge's own rules by hand before using it.
-- Logo: `tools/draw_logo.py`. Page draft: `docs/mod-page.md`, pictures in `docs/gallery`.
+## Publishing
+- Public on GitHub since 25 December 2026, with 0.5.2 as a beta release: https://github.com/FROSTYTRIX/dawnglass
+- CurseForge comes later, uploaded by hand: read its rules on AI first, paste `docs/mod-page.md`, and upload the pictures in `docs/gallery`.
+- Not on Modrinth: section 6 of its content rules (https://modrinth.com/legal/rules) doesn't allow this project.
+- License: MIT. Logo: `tools/draw_logo.py`.
